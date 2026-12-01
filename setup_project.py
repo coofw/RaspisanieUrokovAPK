@@ -48,8 +48,8 @@ android {
         applicationId = "com.uroki.widget"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.3.1"
     }
 
     signingConfigs {
@@ -3642,16 +3642,18 @@ class MainActivity : AppCompatActivity() {
         val (initSH, initSM) = splitHM(initialStart, "13", "10")
         val (initEH, initEM) = splitHM(initialEnd, "13", "50")
 
+        val scroll = ScrollView(this)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(14), dp(18), dp(8))
+            setPadding(dp(16), dp(12), dp(16), dp(8))
         }
+        scroll.addView(box)
 
         box.addView(TextView(this).apply {
-            text = "Вводи цифры подряд — после часов само перекинет на минуты:"
+            text = "Вводи цифры подряд (само перекинет на минуты) или жми + / − для каждого поля:"
             setTextColor(colMuted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            layoutParams = lpMatchWrap(bottom = dp(12))
+            layoutParams = lpMatchWrap(bottom = dp(10))
         })
 
         fun makeDigitBox(initial: String): EditText {
@@ -3665,10 +3667,10 @@ class MainActivity : AppCompatActivity() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 typeface = Typeface.DEFAULT_BOLD
                 background = roundRect(colBg, 13f, colBorder)
-                setPadding(dp(4), dp(8), dp(4), dp(8))
+                setPadding(dp(4), dp(6), dp(4), dp(6))
                 filters = arrayOf(InputFilter.LengthFilter(3))
                 setSelectAllOnFocus(true)
-                layoutParams = LinearLayout.LayoutParams(dp(58), dp(48))
+                layoutParams = LinearLayout.LayoutParams(dp(56), dp(44))
             }
         }
 
@@ -3686,113 +3688,109 @@ class MainActivity : AppCompatActivity() {
         val endH = makeDigitBox(initEH)
         val endM = makeDigitBox(initEM)
 
-        val startRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = lpMatchWrap(bottom = dp(10))
-        }
-        startRow.addView(TextView(this).apply {
-            text = "Начало"
-            setTextColor(colText)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        startRow.addView(startH)
-        startRow.addView(makeColon())
-        startRow.addView(startM)
-        box.addView(startRow)
-
-        val endRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = lpMatchWrap(bottom = dp(12))
-        }
-        endRow.addView(TextView(this).apply {
-            text = "Конец"
-            setTextColor(colText)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        endRow.addView(endH)
-        endRow.addView(makeColon())
-        endRow.addView(endM)
-        box.addView(endRow)
-
         var programmaticChange = false
 
-        // Row 1: +30 / +40 / +45 min (computes End from Start)
-        val plusRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = lpMatchWrap(bottom = dp(6))
+        // Directly adds or subtracts minutes from the given HH:MM pair
+        fun shiftField(hBox: EditText, mBox: EditText, deltaMins: Int) {
+            val h = hBox.text.toString().trim().toIntOrNull()
+            val m = mBox.text.toString().trim().ifEmpty { "0" }.toIntOrNull()
+            if (h == null || m == null || h !in 0..23 || m !in 0..59) {
+                toast("Сначала введи корректное время (00:00–23:59)")
+                return
+            }
+            val total = (h * 60 + m + deltaMins).coerceIn(0, 23 * 60 + 59)
+            val newH = String.format(Locale.US, "%02d", total / 60)
+            val newM = String.format(Locale.US, "%02d", total % 60)
+            programmaticChange = true
+            hBox.setText(newH)
+            mBox.setText(newM)
+            hBox.setSelection(newH.length)
+            mBox.setSelection(newM.length)
+            programmaticChange = false
         }
-        listOf(30, 40, 45).forEachIndexed { idx, mins ->
-            plusRow.addView(TextView(this).apply {
-                text = "+$mins мин"
-                gravity = Gravity.CENTER
-                setTextColor(colSky)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                typeface = Typeface.DEFAULT_BOLD
-                background = roundRect(colSkyBg, 10f)
-                setPadding(dp(8), dp(7), dp(8), dp(7))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) marginStart = dp(6)
-                }
-                setOnClickListener {
-                    val sh = startH.text.toString().trim().toIntOrNull()
-                    val sm = startM.text.toString().trim().toIntOrNull()
-                    if (sh == null || sm == null || sh !in 0..23 || sm !in 0..59) {
-                        toast("Сначала введи корректное начало")
-                        return@setOnClickListener
-                    }
-                    val total = (sh * 60 + sm + mins).coerceAtMost(23 * 60 + 59)
-                    programmaticChange = true
-                    endH.setText(String.format(Locale.US, "%02d", total / 60))
-                    endM.setText(String.format(Locale.US, "%02d", total % 60))
-                    programmaticChange = false
-                }
-            })
-        }
-        box.addView(plusRow)
 
-        // Row 2: -30 / -40 / -45 min (computes Start from End)
-        val minusRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = lpMatchWrap(bottom = dp(4))
-        }
-        listOf(30, 40, 45).forEachIndexed { idx, mins ->
-            minusRow.addView(TextView(this).apply {
-                text = "−$mins мин"
-                gravity = Gravity.CENTER
-                setTextColor(colAmber)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+        fun buildTimeSection(
+            label: String,
+            hBox: EditText,
+            mBox: EditText,
+            bottomMargin: Int
+        ): LinearLayout {
+            val section = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundRect(colCardSoft, 16f, colBorder)
+                setPadding(dp(11), dp(10), dp(11), dp(10))
+                layoutParams = lpMatchWrap(bottom = bottomMargin)
+            }
+
+            val inputRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = lpMatchWrap(bottom = dp(8))
+            }
+            inputRow.addView(TextView(this).apply {
+                text = label
+                setTextColor(colText)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
                 typeface = Typeface.DEFAULT_BOLD
-                background = roundRect(colAmberBg, 10f)
-                setPadding(dp(8), dp(7), dp(8), dp(7))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) marginStart = dp(6)
-                }
-                setOnClickListener {
-                    val eh = endH.text.toString().trim().toIntOrNull()
-                    val em = endM.text.toString().trim().toIntOrNull()
-                    if (eh == null || em == null || eh !in 0..23 || em !in 0..59) {
-                        toast("Сначала введи корректный конец")
-                        return@setOnClickListener
-                    }
-                    val total = (eh * 60 + em - mins).coerceAtLeast(0)
-                    programmaticChange = true
-                    startH.setText(String.format(Locale.US, "%02d", total / 60))
-                    startM.setText(String.format(Locale.US, "%02d", total % 60))
-                    programmaticChange = false
-                }
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
+            inputRow.addView(hBox)
+            inputRow.addView(makeColon())
+            inputRow.addView(mBox)
+            section.addView(inputRow)
+
+            // Dedicated +30 / +40 / +45 min buttons for this field
+            val plusRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = lpMatchWrap(bottom = dp(5))
+            }
+            listOf(30, 40, 45).forEachIndexed { idx, mins ->
+                plusRow.addView(TextView(this).apply {
+                    text = "+$mins мин"
+                    gravity = Gravity.CENTER
+                    setTextColor(colGreen)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    background = roundRect(colGreenBg, 10f)
+                    setPadding(dp(6), dp(6), dp(6), dp(6))
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (idx > 0) marginStart = dp(5)
+                    }
+                    setOnClickListener { shiftField(hBox, mBox, +mins) }
+                })
+            }
+            section.addView(plusRow)
+
+            // Dedicated -30 / -40 / -45 min buttons for this field
+            val minusRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            listOf(30, 40, 45).forEachIndexed { idx, mins ->
+                minusRow.addView(TextView(this).apply {
+                    text = "−$mins мин"
+                    gravity = Gravity.CENTER
+                    setTextColor(colRose)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    background = roundRect(colRoseBg, 10f)
+                    setPadding(dp(6), dp(6), dp(6), dp(6))
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (idx > 0) marginStart = dp(5)
+                    }
+                    setOnClickListener { shiftField(hBox, mBox, -mins) }
+                })
+            }
+            section.addView(minusRow)
+
+            return section
         }
-        box.addView(minusRow)
+
+        box.addView(buildTimeSection("Начало", startH, startM, bottomMargin = dp(10)))
+        box.addView(buildTimeSection("Конец", endH, endM, bottomMargin = dp(2)))
 
         val dialog = AlertDialog.Builder(this, R.style.DarkDialogTheme)
             .setTitle(title)
-            .setView(box)
+            .setView(scroll)
             .setPositiveButton("Сохранить", null)
             .setNegativeButton("Отмена", null)
             .create()
