@@ -48,8 +48,8 @@ android {
         applicationId = "com.uroki.widget"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     signingConfigs {
@@ -185,36 +185,30 @@ FILES["app/src/main/res/drawable/ic_launcher_fg.xml"] = r"""<?xml version="1.0" 
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Minimalist rounded calendar card -->
     <path
         android:fillColor="#26FFFFFF"
         android:pathData="M30,32 L78,32 A6,6 0 0,1 84,38 L84,74 A6,6 0 0,1 78,80 L30,80 A6,6 0 0,1 24,74 L24,38 A6,6 0 0,1 30,32 Z" />
-    <!-- Top calendar header strip -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M30,32 L78,32 A6,6 0 0,1 84,38 L84,44 L24,44 L24,38 A6,6 0 0,1 30,32 Z" />
-    <!-- Two small binder pins -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M37,26 L41,26 A2,2 0 0,1 43,28 L43,35 L35,35 L35,28 A2,2 0 0,1 37,26 Z" />
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M67,26 L71,26 A2,2 0 0,1 73,28 L73,35 L65,35 L65,28 A2,2 0 0,1 67,26 Z" />
-    <!-- Schedule lines on left -->
     <path
         android:fillColor="#E6FFFFFF"
         android:pathData="M32,53 L52,53 A2,2 0 0,1 54,55 L54,56 A2,2 0 0,1 52,58 L32,58 A2,2 0 0,1 30,56 L30,55 A2,2 0 0,1 32,53 Z" />
     <path
         android:fillColor="#B3FFFFFF"
         android:pathData="M32,64 L46,64 A2,2 0 0,1 48,66 L48,67 A2,2 0 0,1 46,69 L32,69 A2,2 0 0,1 30,67 L30,66 A2,2 0 0,1 32,64 Z" />
-    <!-- Clock circle on bottom-right -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M67,52 A12,12 0 1,1 66.99,52 Z" />
     <path
         android:fillColor="#92400E"
         android:pathData="M67,55 A9,9 0 1,1 66.99,55 Z" />
-    <!-- Clock hands -->
     <path
         android:strokeColor="#FFFFFF"
         android:strokeWidth="2.4"
@@ -271,7 +265,7 @@ FILES["app/src/main/res/xml-v31/widget_info.xml"] = r"""<?xml version="1.0" enco
     android:widgetCategory="home_screen" />
 """
 
-# 14 Rich Gradient Drawables matching our widget palette
+# 14 Rich Gradient Drawables + matching Emoji Accent Tiles (for Glass & Dark themes)
 GRADIENTS = [
     ("#C2924A", "#8A6026", "#5C3D15"),  # 0: Amber/Gold (История)
     ("#3B82F6", "#1D4ED8", "#1E3A8A"),  # 1: Blue (Алгебра)
@@ -302,6 +296,38 @@ for idx, (c1, c2, c3) in enumerate(GRADIENTS):
     <stroke android:width="1dp" android:color="#26FFFFFF" />
 </shape>
 """
+    FILES[f"app/src/main/res/drawable/bg_emoji_grad_{idx}.xml"] = f"""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:endColor="{c3}"
+        android:startColor="{c1}"
+        android:type="linear" />
+    <corners android:radius="14dp" />
+    <stroke android:width="1dp" android:color="#38FFFFFF" />
+</shape>
+"""
+
+# Glass & Dark Widget Theme Backgrounds
+FILES["app/src/main/res/drawable/bg_theme_glass.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#780F172A" />
+    <corners android:radius="24dp" />
+    <stroke android:width="1dp" android:color="#4DFFFFFF" />
+</shape>
+"""
+
+FILES["app/src/main/res/drawable/bg_theme_dark.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:endColor="#F5090E1A"
+        android:startColor="#F5162033"
+        android:type="linear" />
+    <corners android:radius="24dp" />
+    <stroke android:width="1dp" android:color="#28FFFFFF" />
+</shape>
+"""
 
 FILES["app/src/main/res/drawable/bg_emoji_box.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -330,6 +356,22 @@ FILES["app/src/main/res/drawable/bg_next_panel.xml"] = r"""<?xml version="1.0" e
     <solid android:color="#36000000" />
     <corners android:radius="16dp" />
     <stroke android:width="1dp" android:color="#1CFFFFFF" />
+</shape>
+"""
+
+FILES["app/src/main/res/drawable/bg_next_panel_glass.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#40000000" />
+    <corners android:radius="16dp" />
+    <stroke android:width="1dp" android:color="#30FFFFFF" />
+</shape>
+"""
+
+FILES["app/src/main/res/drawable/bg_next_panel_dark.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#CC1A263D" />
+    <corners android:radius="16dp" />
+    <stroke android:width="1dp" android:color="#1EFFFFFF" />
 </shape>
 """
 
@@ -407,7 +449,7 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Emoji + Subject + Room -->
+        <!-- Emoji + Subject + Lesson# & Room -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -454,9 +496,9 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
                     android:paddingTop="2dp"
                     android:paddingEnd="8dp"
                     android:paddingBottom="2dp"
-                    android:text="каб. ?"
+                    android:text="1 ур. • каб. ?"
                     android:textColor="#E6FFFFFF"
-                    android:textSize="10.5sp" />
+                    android:textSize="10sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -525,6 +567,7 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
 
     <!-- Right side: ДАЛЬШЕ panel -->
     <LinearLayout
+        android:id="@+id/widget_next_panel"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_marginStart="10dp"
@@ -579,9 +622,9 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="14:00 • каб. ?"
+                android:text="14:00 • 2 ур. • каб. ?"
                 android:textColor="#BFFFFFFF"
-                android:textSize="9.5sp" />
+                android:textSize="9sp" />
         </LinearLayout>
 
         <!-- Next Row 1 -->
@@ -610,9 +653,9 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="14:50 • каб. ?"
+                android:text="14:50 • 3 ур. • каб. ?"
                 android:textColor="#BFFFFFFF"
-                android:textSize="9.5sp" />
+                android:textSize="9sp" />
         </LinearLayout>
 
         <!-- Next Row 2 -->
@@ -641,9 +684,9 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="15:40 • каб. ?"
+                android:text="15:40 • 4 ур. • каб. ?"
                 android:textColor="#BFFFFFFF"
-                android:textSize="9.5sp" />
+                android:textSize="9sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
@@ -683,8 +726,15 @@ data class GradientPalette(
     val startColor: Int,
     val centerColor: Int,
     val endColor: Int,
-    val drawableRes: Int
+    val drawableRes: Int,
+    val emojiDrawableRes: Int
 )
+
+object WidgetTheme {
+    const val GRADIENT = "GRADIENT"
+    const val GLASS = "GLASS"
+    const val DARK = "DARK"
+}
 
 object ShortenMode {
     const val MINUS10 = "MINUS10"
@@ -714,7 +764,9 @@ data class AppState(
     var weekKey: String = currentWeekKey(),
     var weeklyOverrides: MutableMap<Int, MutableList<Lesson>> = mutableMapOf(),
     var weeklyShortenedModes: MutableMap<Int, String> = mutableMapOf(),
-    var customStyles: MutableMap<String, SubjectStyle> = mutableMapOf()
+    var weeklyNoLessonDays: MutableSet<Int> = mutableSetOf(),
+    var customStyles: MutableMap<String, SubjectStyle> = mutableMapOf(),
+    var widgetTheme: String = WidgetTheme.GRADIENT
 )
 
 object ScheduleMeta {
@@ -748,20 +800,20 @@ object ScheduleMeta {
     )
 
     val GRADIENTS = listOf(
-        GradientPalette(Color.parseColor("#C2924A"), Color.parseColor("#8A6026"), Color.parseColor("#5C3D15"), R.drawable.bg_grad_0),
-        GradientPalette(Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"), Color.parseColor("#1E3A8A"), R.drawable.bg_grad_1),
-        GradientPalette(Color.parseColor("#6366F1"), Color.parseColor("#4338CA"), Color.parseColor("#312E81"), R.drawable.bg_grad_2),
-        GradientPalette(Color.parseColor("#0EA5E9"), Color.parseColor("#0369A1"), Color.parseColor("#0C4A6E"), R.drawable.bg_grad_3),
-        GradientPalette(Color.parseColor("#EC4899"), Color.parseColor("#BE185D"), Color.parseColor("#831843"), R.drawable.bg_grad_4),
-        GradientPalette(Color.parseColor("#D97706"), Color.parseColor("#92400E"), Color.parseColor("#451A03"), R.drawable.bg_grad_5),
-        GradientPalette(Color.parseColor("#D946EF"), Color.parseColor("#A21CAF"), Color.parseColor("#701A75"), R.drawable.bg_grad_6),
-        GradientPalette(Color.parseColor("#06B6D4"), Color.parseColor("#0E7490"), Color.parseColor("#164E63"), R.drawable.bg_grad_7),
-        GradientPalette(Color.parseColor("#EF4444"), Color.parseColor("#B91C1C"), Color.parseColor("#7F1D1D"), R.drawable.bg_grad_8),
-        GradientPalette(Color.parseColor("#F97316"), Color.parseColor("#C2410C"), Color.parseColor("#7C2D12"), R.drawable.bg_grad_9),
-        GradientPalette(Color.parseColor("#A855F7"), Color.parseColor("#7E22CE"), Color.parseColor("#581C87"), R.drawable.bg_grad_10),
-        GradientPalette(Color.parseColor("#22C55E"), Color.parseColor("#15803D"), Color.parseColor("#14532D"), R.drawable.bg_grad_11),
-        GradientPalette(Color.parseColor("#14B8A6"), Color.parseColor("#0F766E"), Color.parseColor("#134E4A"), R.drawable.bg_grad_12),
-        GradientPalette(Color.parseColor("#475569"), Color.parseColor("#1E293B"), Color.parseColor("#0F172A"), R.drawable.bg_grad_13)
+        GradientPalette(Color.parseColor("#C2924A"), Color.parseColor("#8A6026"), Color.parseColor("#5C3D15"), R.drawable.bg_grad_0, R.drawable.bg_emoji_grad_0),
+        GradientPalette(Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"), Color.parseColor("#1E3A8A"), R.drawable.bg_grad_1, R.drawable.bg_emoji_grad_1),
+        GradientPalette(Color.parseColor("#6366F1"), Color.parseColor("#4338CA"), Color.parseColor("#312E81"), R.drawable.bg_grad_2, R.drawable.bg_emoji_grad_2),
+        GradientPalette(Color.parseColor("#0EA5E9"), Color.parseColor("#0369A1"), Color.parseColor("#0C4A6E"), R.drawable.bg_grad_3, R.drawable.bg_emoji_grad_3),
+        GradientPalette(Color.parseColor("#EC4899"), Color.parseColor("#BE185D"), Color.parseColor("#831843"), R.drawable.bg_grad_4, R.drawable.bg_emoji_grad_4),
+        GradientPalette(Color.parseColor("#D97706"), Color.parseColor("#92400E"), Color.parseColor("#451A03"), R.drawable.bg_grad_5, R.drawable.bg_emoji_grad_5),
+        GradientPalette(Color.parseColor("#D946EF"), Color.parseColor("#A21CAF"), Color.parseColor("#701A75"), R.drawable.bg_grad_6, R.drawable.bg_emoji_grad_6),
+        GradientPalette(Color.parseColor("#06B6D4"), Color.parseColor("#0E7490"), Color.parseColor("#164E63"), R.drawable.bg_grad_7, R.drawable.bg_emoji_grad_7),
+        GradientPalette(Color.parseColor("#EF4444"), Color.parseColor("#B91C1C"), Color.parseColor("#7F1D1D"), R.drawable.bg_grad_8, R.drawable.bg_emoji_grad_8),
+        GradientPalette(Color.parseColor("#F97316"), Color.parseColor("#C2410C"), Color.parseColor("#7C2D12"), R.drawable.bg_grad_9, R.drawable.bg_emoji_grad_9),
+        GradientPalette(Color.parseColor("#A855F7"), Color.parseColor("#7E22CE"), Color.parseColor("#581C87"), R.drawable.bg_grad_10, R.drawable.bg_emoji_grad_10),
+        GradientPalette(Color.parseColor("#22C55E"), Color.parseColor("#15803D"), Color.parseColor("#14532D"), R.drawable.bg_grad_11, R.drawable.bg_emoji_grad_11),
+        GradientPalette(Color.parseColor("#14B8A6"), Color.parseColor("#0F766E"), Color.parseColor("#134E4A"), R.drawable.bg_grad_12, R.drawable.bg_emoji_grad_12),
+        GradientPalette(Color.parseColor("#475569"), Color.parseColor("#1E293B"), Color.parseColor("#0F172A"), R.drawable.bg_grad_13, R.drawable.bg_emoji_grad_13)
     )
 
     private val BUILTIN_STYLES = mapOf(
@@ -856,6 +908,7 @@ fun AppState.toJsonString(): String {
     root.put("minLesson", minLesson)
     root.put("maxLesson", maxLesson)
     root.put("weekKey", weekKey)
+    root.put("widgetTheme", widgetTheme)
 
     val bellsObj = JSONObject()
     bells.forEach { (slot, b) ->
@@ -892,6 +945,10 @@ fun AppState.toJsonString(): String {
     }
     root.put("weeklyShortenedModes", shortModesObj)
 
+    val noLessonArr = JSONArray()
+    weeklyNoLessonDays.forEach { noLessonArr.put(it) }
+    root.put("weeklyNoLessonDays", noLessonArr)
+
     val stylesObj = JSONObject()
     customStyles.forEach { (k, st) ->
         stylesObj.put(k, JSONObject().apply {
@@ -906,10 +963,14 @@ fun AppState.toJsonString(): String {
 
 fun appStateFromJson(raw: String): AppState {
     val root = JSONObject(raw)
+    val parsedTheme = root.optString("widgetTheme", WidgetTheme.GRADIENT)
+    val safeTheme = if (parsedTheme == WidgetTheme.GLASS || parsedTheme == WidgetTheme.DARK) parsedTheme else WidgetTheme.GRADIENT
+
     val state = AppState(
         minLesson = root.optInt("minLesson", 0).coerceIn(0, 9),
         maxLesson = root.optInt("maxLesson", 6).coerceIn(0, 9),
-        weekKey = root.optString("weekKey", currentWeekKey())
+        weekKey = root.optString("weekKey", currentWeekKey()),
+        widgetTheme = safeTheme
     )
     if (state.minLesson > state.maxLesson) state.maxLesson = state.minLesson
 
@@ -966,13 +1027,20 @@ fun appStateFromJson(raw: String): AppState {
             if (d in 1..5 && m.isNotBlank()) state.weeklyShortenedModes[d] = m
         }
     } else {
-        // Backward compatibility with v1.1 data/undo snapshots
         val shortArr = root.optJSONArray("weeklyShortenedDays")
         if (shortArr != null) {
             for (i in 0 until shortArr.length()) {
                 val d = shortArr.optInt(i, -1)
                 if (d in 1..5) state.weeklyShortenedModes[d] = ShortenMode.MINUS10
             }
+        }
+    }
+
+    val noLessonArr = root.optJSONArray("weeklyNoLessonDays")
+    if (noLessonArr != null) {
+        for (i in 0 until noLessonArr.length()) {
+            val d = noLessonArr.optInt(i, -1)
+            if (d in 1..5) state.weeklyNoLessonDays.add(d)
         }
     }
 
@@ -989,7 +1057,6 @@ fun appStateFromJson(raw: String): AppState {
         }
     }
 
-    // Ensure all 0..9 bells exist
     val fallbackBells = ScheduleRepository.presetSecondShiftBells()
     for (s in 0..9) {
         if (!state.bells.containsKey(s)) {
@@ -1103,7 +1170,9 @@ object ScheduleRepository {
             ),
             weeklyOverrides = mutableMapOf(),
             weeklyShortenedModes = mutableMapOf(),
-            customStyles = mutableMapOf()
+            weeklyNoLessonDays = mutableSetOf(),
+            customStyles = mutableMapOf(),
+            widgetTheme = WidgetTheme.GRADIENT
         )
     }
 
@@ -1120,12 +1189,13 @@ object ScheduleRepository {
             createDefaultState()
         }
 
-        // Auto-reset weekly overrides and shortened days every Monday
+        // Auto-reset weekly overrides, shortened days and "no lessons" days every Monday
         val nowWeek = currentWeekKey()
         if (state.weekKey != nowWeek) {
             state.weekKey = nowWeek
             state.weeklyOverrides.clear()
             state.weeklyShortenedModes.clear()
+            state.weeklyNoLessonDays.clear()
             saveInternal(context, state)
         }
         return state
@@ -1215,7 +1285,7 @@ data class WidgetSnapshot(
     val emoji: String,
     val gradIndex: Int,
     val subject: String,
-    val roomText: String,
+    val roomText: String,                 // e.g. "2 ур. • каб. 24"
     val timeRange: String,
     val countdownTargetMillis: Long?,     // non-null when live countdown with seconds is active
     val countdownPrefix: String,          // "До конца " or "Через "
@@ -1234,13 +1304,6 @@ object ScheduleCalculator {
         return if (calDay == Calendar.SUNDAY) 7 else calDay - 1
     }
 
-    /**
-     * Returns bell times for a given day.
-     * Supports three shortened modes for this week:
-     * - MINUS10: every lesson duration -10 min, break durations stay identical.
-     * - SHIFT1_30: 1st shift starting 08:00, 30 min lessons / 10 min breaks (0..9 slots).
-     * - SHIFT2_30: 2nd shift starting 11:00, 30 min lessons / 10 min breaks (0..9 slots).
-     */
     fun getEffectiveBellsForDay(
         state: AppState,
         isoDay: Int,
@@ -1278,7 +1341,6 @@ object ScheduleCalculator {
         newStarts[anchor] = anchorStart
         newEnds[anchor] = (anchorStart + anchorDur).coerceAtMost(23 * 60 + 59)
 
-        // Forward from anchor (anchor + 1 .. 9)
         var prevSlot = anchor
         for (s in (anchor + 1)..9) {
             val origCur = state.bells[s] ?: continue
@@ -1297,7 +1359,6 @@ object ScheduleCalculator {
             prevSlot = s
         }
 
-        // Backward from anchor (anchor - 1 downTo 0, e.g. 0th lesson shifts right so break before 1st stays same)
         var nextSlot = anchor
         for (s in (anchor - 1) downTo 0) {
             val origCur = state.bells[s] ?: continue
@@ -1341,6 +1402,7 @@ object ScheduleCalculator {
 
     fun getActiveLessonsForDay(state: AppState, isoDay: Int): List<ActiveLesson> {
         if (isoDay !in 1..5) return emptyList()
+        if (isoDay in state.weeklyNoLessonDays) return emptyList()
         val rawList = state.weeklyOverrides[isoDay] ?: state.baseSchedule[isoDay] ?: return emptyList()
         val dayBells = getEffectiveBellsForDay(state, isoDay)
         return rawList
@@ -1407,7 +1469,7 @@ object ScheduleCalculator {
                 emoji = style.emoji,
                 gradIndex = style.gradIndex,
                 subject = lesson.subject,
-                roomText = ScheduleMeta.formatRoom(lesson.room),
+                roomText = "${lesson.slot} ур. • ${ScheduleMeta.formatRoom(lesson.room)}",
                 timeRange = "${lesson.startStr} – ${lesson.endStr}",
                 countdownTargetMillis = endMs,
                 countdownPrefix = "До конца ",
@@ -1435,7 +1497,7 @@ object ScheduleCalculator {
                 emoji = style.emoji,
                 gradIndex = style.gradIndex,
                 subject = lesson.subject,
-                roomText = ScheduleMeta.formatRoom(lesson.room),
+                roomText = "${lesson.slot} ур. • ${ScheduleMeta.formatRoom(lesson.room)}",
                 timeRange = "${lesson.startStr} – ${lesson.endStr}",
                 countdownTargetMillis = startMs,
                 countdownPrefix = "Через ",
@@ -1462,7 +1524,7 @@ object ScheduleCalculator {
                     emoji = style.emoji,
                     gradIndex = style.gradIndex,
                     subject = first.subject,
-                    roomText = ScheduleMeta.formatRoom(first.room),
+                    roomText = "${first.slot} ур. • ${ScheduleMeta.formatRoom(first.room)}",
                     timeRange = "${first.startStr} – ${first.endStr}",
                     countdownTargetMillis = null,
                     countdownPrefix = "",
@@ -1483,7 +1545,7 @@ object ScheduleCalculator {
             emoji = "🎉",
             gradIndex = 13,
             subject = "Уроков нет",
-            roomText = "каб. ?",
+            roomText = "Отдых",
             timeRange = "— : —",
             countdownTargetMillis = null,
             countdownPrefix = "",
@@ -1633,9 +1695,25 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private fun buildRemoteViews(context: Context, state: AppState, snap: WidgetSnapshot): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
 
-            // Gradient background
+            // Theme backgrounds (Gradient / Frosted Glass / Dark Minimal)
             val grad = ScheduleMeta.getGradient(snap.gradIndex)
-            views.setInt(R.id.widget_root, "setBackgroundResource", grad.drawableRes)
+            when (state.widgetTheme) {
+                WidgetTheme.GLASS -> {
+                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.bg_theme_glass)
+                    views.setInt(R.id.widget_next_panel, "setBackgroundResource", R.drawable.bg_next_panel_glass)
+                    views.setInt(R.id.widget_emoji, "setBackgroundResource", grad.emojiDrawableRes)
+                }
+                WidgetTheme.DARK -> {
+                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.bg_theme_dark)
+                    views.setInt(R.id.widget_next_panel, "setBackgroundResource", R.drawable.bg_next_panel_dark)
+                    views.setInt(R.id.widget_emoji, "setBackgroundResource", grad.emojiDrawableRes)
+                }
+                else -> {
+                    views.setInt(R.id.widget_root, "setBackgroundResource", grad.drawableRes)
+                    views.setInt(R.id.widget_next_panel, "setBackgroundResource", R.drawable.bg_next_panel)
+                    views.setInt(R.id.widget_emoji, "setBackgroundResource", R.drawable.bg_emoji_box)
+                }
+            }
 
             // Tapping anywhere on the widget opens the settings app (which also refreshes it)
             val launchIntent = Intent(context, MainActivity::class.java).apply {
@@ -1711,7 +1789,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val st = ScheduleMeta.resolveStyle(l.subject, state.customStyles)
                         views.setViewVisibility(NEXT_ROW_IDS[i], View.VISIBLE)
                         views.setTextViewText(NEXT_TITLE_IDS[i], "${st.emoji} ${ScheduleMeta.shortName(l.subject)}")
-                        views.setTextViewText(NEXT_META_IDS[i], "${l.startStr} • ${ScheduleMeta.formatRoom(l.room)}")
+                        views.setTextViewText(NEXT_META_IDS[i], "${l.startStr} • ${l.slot} ур. • ${ScheduleMeta.formatRoom(l.room)}")
                     } else {
                         views.setViewVisibility(NEXT_ROW_IDS[i], View.GONE)
                     }
@@ -1766,6 +1844,8 @@ import android.text.TextWatcher
 import android.text.style.StrikethroughSpan
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
@@ -1796,6 +1876,7 @@ class MainActivity : AppCompatActivity() {
     // UI references
     private lateinit var undoBtn: TextView
     private lateinit var previewContainer: LinearLayout
+    private lateinit var pvRightPanel: LinearLayout
     private lateinit var tabContentContainer: LinearLayout
     private lateinit var tabBtns: List<TextView>
 
@@ -1844,7 +1925,6 @@ class MainActivity : AppCompatActivity() {
 
         buildRootUI()
         refreshAllUI()
-        // Immediately sync desktop widget whenever user opens app
         ScheduleWidgetProvider.updateAllWidgets(this)
     }
 
@@ -1869,11 +1949,14 @@ class MainActivity : AppCompatActivity() {
         val scroll = ScrollView(this).apply {
             setBackgroundColor(colBg)
             isFillViewport = true
+            clipChildren = false
         }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(28))
+            clipChildren = false
+            clipToPadding = false
         }
 
         // Top header bar: Title + Undo button
@@ -1945,6 +2028,8 @@ class MainActivity : AppCompatActivity() {
         tabContentContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = lpMatchWrap()
+            clipChildren = false
+            clipToPadding = false
         }
         root.addView(tabContentContainer)
 
@@ -2020,7 +2105,7 @@ class MainActivity : AppCompatActivity() {
         }
         pvRoom = TextView(this).apply {
             setTextColor(Color.parseColor("#E6FFFFFF"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             background = roundRect(Color.parseColor("#38000000"), 99f)
             setPadding(dp(8), dp(2), dp(8), dp(2))
             maxLines = 1
@@ -2063,7 +2148,7 @@ class MainActivity : AppCompatActivity() {
         left.addView(pvSubstatus)
         left.addView(pvDotsRow)
 
-        val right = LinearLayout(this).apply {
+        pvRightPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundRect(Color.parseColor("#36000000"), 16f, Color.parseColor("#1CFFFFFF"))
             setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -2071,7 +2156,7 @@ class MainActivity : AppCompatActivity() {
                 marginStart = dp(10)
             }
         }
-        right.addView(TextView(this).apply {
+        pvRightPanel.addView(TextView(this).apply {
             text = "ДАЛЬШЕ"
             setTextColor(Color.parseColor("#BFFFFFFF"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
@@ -2082,22 +2167,57 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         }
-        right.addView(pvNextList)
+        pvRightPanel.addView(pvNextList)
 
         card.addView(left)
-        card.addView(right)
+        card.addView(pvRightPanel)
         return card
     }
 
     private fun updateLivePreview() {
         val snap = ScheduleCalculator.calculate(state, Calendar.getInstance())
         val grad = ScheduleMeta.getGradient(snap.gradIndex)
-        previewContainer.background = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(grad.startColor, grad.centerColor, grad.endColor)
-        ).apply {
-            cornerRadius = dp(24).toFloat()
-            setStroke(dp(1), Color.parseColor("#26FFFFFF"))
+
+        when (state.widgetTheme) {
+            WidgetTheme.GLASS -> {
+                previewContainer.background = roundRect(Color.parseColor("#781E293B"), 24f, Color.parseColor("#4DFFFFFF"))
+                pvRightPanel.background = roundRect(Color.parseColor("#40000000"), 16f, Color.parseColor("#30FFFFFF"))
+                pvEmoji.background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(grad.startColor, grad.endColor)
+                ).apply {
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), Color.parseColor("#38FFFFFF"))
+                }
+            }
+            WidgetTheme.DARK -> {
+                previewContainer.background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.parseColor("#F5162033"), Color.parseColor("#F5090E1A"))
+                ).apply {
+                    cornerRadius = dp(24).toFloat()
+                    setStroke(dp(1), Color.parseColor("#28FFFFFF"))
+                }
+                pvRightPanel.background = roundRect(Color.parseColor("#CC1A263D"), 16f, Color.parseColor("#1EFFFFFF"))
+                pvEmoji.background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(grad.startColor, grad.endColor)
+                ).apply {
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), Color.parseColor("#38FFFFFF"))
+                }
+            }
+            else -> {
+                previewContainer.background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(grad.startColor, grad.centerColor, grad.endColor)
+                ).apply {
+                    cornerRadius = dp(24).toFloat()
+                    setStroke(dp(1), Color.parseColor("#26FFFFFF"))
+                }
+                pvRightPanel.background = roundRect(Color.parseColor("#36000000"), 16f, Color.parseColor("#1CFFFFFF"))
+                pvEmoji.background = roundRect(Color.parseColor("#26FFFFFF"), 14f, Color.parseColor("#2EFFFFFF"))
+            }
         }
 
         pvStatus.text = snap.statusLabel
@@ -2174,9 +2294,9 @@ class MainActivity : AppCompatActivity() {
                     ellipsize = TextUtils.TruncateAt.END
                 })
                 row.addView(TextView(this).apply {
-                    text = "${l.startStr} • ${ScheduleMeta.formatRoom(l.room)}"
+                    text = "${l.startStr} • ${l.slot} ур. • ${ScheduleMeta.formatRoom(l.room)}"
                     setTextColor(Color.parseColor("#BFFFFFFF"))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                 })
@@ -2247,7 +2367,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // TAB 0: SCHEDULE EDITOR (Эта неделя / Навсегда + Сокращёнка)
+    // TAB 0: SCHEDULE EDITOR (Эта неделя / Навсегда + Сокращёнка + Нет уроков + Drag)
     // =========================================================================
     private fun ensureEditableDayList(day: Int): MutableList<Lesson> {
         return if (editWeekScope) {
@@ -2330,7 +2450,7 @@ class MainActivity : AppCompatActivity() {
 
         scopeCard.addView(TextView(this).apply {
             text = if (editWeekScope) {
-                "Отмены, перестановки и сокращёнки действуют только на эту неделю и сами сбросятся в понедельник."
+                "Отмены, перестановки, сокращёнки и выходные действуют только на эту неделю и сами сбросятся в понедельник."
             } else {
                 "Редактирование основного расписания — сохранится на все недели."
             }
@@ -2347,7 +2467,9 @@ class MainActivity : AppCompatActivity() {
         }
         for (day in 1..5) {
             val isSel = day == selectedDay
-            val hasEdit = state.weeklyOverrides.containsKey(day) || state.weeklyShortenedModes.containsKey(day)
+            val hasEdit = state.weeklyOverrides.containsKey(day) ||
+                state.weeklyShortenedModes.containsKey(day) ||
+                state.weeklyNoLessonDays.contains(day)
             val label = (ScheduleMeta.DAY_SHORT[day] ?: "") + if (hasEdit) " •" else ""
             daysRow.addView(TextView(this).apply {
                 text = label
@@ -2377,7 +2499,8 @@ class MainActivity : AppCompatActivity() {
         val hasWeekLessonsEdit = state.weeklyOverrides.containsKey(selectedDay)
         val shortMode = state.weeklyShortenedModes[selectedDay]
         val isShortened = shortMode != null
-        val hasAnyWeekChange = hasWeekLessonsEdit || isShortened
+        val isNoLessons = selectedDay in state.weeklyNoLessonDays
+        val hasAnyWeekChange = hasWeekLessonsEdit || isShortened || isNoLessons
 
         val dayTitleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2392,12 +2515,20 @@ class MainActivity : AppCompatActivity() {
         dayTitleCol.addView(TextView(this).apply {
             text = when {
                 !editWeekScope -> "Основное расписание"
+                isNoLessons -> "На этот день отмечено: нет уроков"
                 isShortened && hasWeekLessonsEdit -> "Сокращёнка и правки на эту неделю"
                 isShortened -> ShortenMode.description(shortMode)
                 hasWeekLessonsEdit -> "Есть временные правки на эту неделю"
                 else -> "Совпадает с основным расписанием"
             }
-            setTextColor(if (editWeekScope && hasAnyWeekChange) colAmber else colMuted)
+            setTextColor(
+                when {
+                    !editWeekScope -> colMuted
+                    isNoLessons -> colRose
+                    hasAnyWeekChange -> colAmber
+                    else -> colMuted
+                }
+            )
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         })
         dayHeader.addView(dayTitleCol)
@@ -2413,59 +2544,139 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener {
                     state.weeklyOverrides.remove(selectedDay)
                     state.weeklyShortenedModes.remove(selectedDay)
+                    state.weeklyNoLessonDays.remove(selectedDay)
                     saveChanges("Правки дня сброшены")
                 }
             })
         }
         tabContentContainer.addView(dayHeader)
 
-        // Shortened Day Chooser Card (only in "Только эта неделя" mode)
+        // Weekly quick toggles: "Сокращёнка" + "Нет уроков"
         if (editWeekScope) {
-            val shortRow = LinearLayout(this).apply {
+            val quickRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = if (isShortened) {
-                    roundRect(colAmberBg, 16f, colAmber)
-                } else {
-                    roundRect(colCard, 16f, colBorder)
-                }
-                setPadding(dp(12), dp(10), dp(10), dp(10))
                 layoutParams = lpMatchWrap(bottom = dp(10))
-                setOnClickListener { openShortenPickerDialog() }
             }
 
-            val shortInfo = LinearLayout(this).apply {
+            // Button 1: Сокращёнка
+            val shortBtn = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = dp(8)
+                background = if (isShortened && !isNoLessons) {
+                    roundRect(colAmberBg, 15f, colAmber)
+                } else {
+                    roundRect(colCard, 15f, colBorder)
+                }
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+                alpha = if (isNoLessons) 0.5f else 1f
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f).apply {
+                    marginEnd = dp(6)
+                }
+                setOnClickListener {
+                    if (isNoLessons) {
+                        toast("Сначала выключи «Нет уроков»")
+                    } else {
+                        openShortenPickerDialog()
+                    }
                 }
             }
-            shortInfo.addView(TextView(this).apply {
+            shortBtn.addView(TextView(this).apply {
                 text = "⚡ Сокращёнка"
-                setTextColor(if (isShortened) colAmber else colText)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(if (isShortened && !isNoLessons) colAmber else colText)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 typeface = Typeface.DEFAULT_BOLD
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
             })
-            shortInfo.addView(TextView(this).apply {
-                text = ShortenMode.description(shortMode)
-                setTextColor(if (isShortened) Color.parseColor("#FDE68A") else colMuted)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-            })
-            shortRow.addView(shortInfo)
-
-            shortRow.addView(TextView(this).apply {
+            shortBtn.addView(TextView(this).apply {
                 text = ShortenMode.shortLabel(shortMode)
-                gravity = Gravity.CENTER
-                setTextColor(if (isShortened) colDarkText else colMuted)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-                typeface = Typeface.DEFAULT_BOLD
-                background = roundRect(if (isShortened) colAmber else colBg, 11f, if (isShortened) null else colBorder)
-                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setTextColor(if (isShortened && !isNoLessons) Color.parseColor("#FDE68A") else colMuted)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                layoutParams = lpMatchWrap(top = dp(2))
             })
-            tabContentContainer.addView(shortRow)
+            quickRow.addView(shortBtn)
+
+            // Button 2: Нет уроков
+            val noLessonsBtn = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = if (isNoLessons) {
+                    roundRect(colRoseBg, 15f, colRose)
+                } else {
+                    roundRect(colCard, 15f, colBorder)
+                }
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.85f)
+                setOnClickListener {
+                    if (isNoLessons) {
+                        state.weeklyNoLessonDays.remove(selectedDay)
+                        saveChanges("Уроки дня возвращены")
+                    } else {
+                        state.weeklyNoLessonDays.add(selectedDay)
+                        saveChanges("Отмечено: нет уроков")
+                    }
+                }
+            }
+            noLessonsBtn.addView(TextView(this).apply {
+                text = "🚫 Нет уроков"
+                setTextColor(if (isNoLessons) colRose else colText)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                typeface = Typeface.DEFAULT_BOLD
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            noLessonsBtn.addView(TextView(this).apply {
+                text = if (isNoLessons) "Включено ✓" else "Выкл"
+                setTextColor(if (isNoLessons) Color.parseColor("#FECDD3") else colMuted)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                maxLines = 1
+                layoutParams = lpMatchWrap(top = dp(2))
+            })
+            quickRow.addView(noLessonsBtn)
+
+            tabContentContainer.addView(quickRow)
         }
 
         // Lessons List
+        if (editWeekScope && isNoLessons) {
+            val emptyDayCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                background = roundRect(Color.parseColor("#181523"), 18f, Color.parseColor("#55FB7185"))
+                setPadding(dp(18), dp(22), dp(18), dp(20))
+                layoutParams = lpMatchWrap(bottom = dp(10))
+            }
+            emptyDayCard.addView(TextView(this).apply {
+                text = "🎉 Нет уроков"
+                gravity = Gravity.CENTER
+                setTextColor(colText)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            emptyDayCard.addView(TextView(this).apply {
+                text = "Виджет автоматически пропустит этот день и покажет следующий учебный."
+                gravity = Gravity.CENTER
+                setTextColor(colMuted)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                layoutParams = lpMatchWrap(top = dp(6), bottom = dp(14))
+            })
+            emptyDayCard.addView(TextView(this).apply {
+                text = "Вернуть уроки на этот день"
+                gravity = Gravity.CENTER
+                setTextColor(colGreen)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                typeface = Typeface.DEFAULT_BOLD
+                background = roundRect(colGreenBg, 12f, colGreen)
+                setPadding(dp(14), dp(9), dp(14), dp(9))
+                setOnClickListener {
+                    state.weeklyNoLessonDays.remove(selectedDay)
+                    saveChanges("Уроки дня возвращены")
+                }
+            })
+            tabContentContainer.addView(emptyDayCard)
+            return
+        }
+
         val lessons = getDisplayDayList(selectedDay)
         val dayBells = getCurrentEditorBells(selectedDay)
         if (lessons.isEmpty()) {
@@ -2479,8 +2690,34 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = lpMatchWrap(bottom = dp(10))
             })
         } else {
+            val lessonsListContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = lpMatchWrap()
+                clipChildren = false
+                clipToPadding = false
+            }
             lessons.forEachIndexed { idx, lesson ->
-                tabContentContainer.addView(buildLessonRow(lesson, idx, lessons.size, dayBells, editWeekScope && isShortened))
+                lessonsListContainer.addView(
+                    buildLessonRow(
+                        lesson = lesson,
+                        idx = idx,
+                        total = lessons.size,
+                        dayBells = dayBells,
+                        showShortenedStyle = editWeekScope && isShortened,
+                        container = lessonsListContainer
+                    )
+                )
+            }
+            tabContentContainer.addView(lessonsListContainer)
+
+            if (lessons.size > 1) {
+                tabContentContainer.addView(TextView(this).apply {
+                    text = "💡 Зажми предмет и потяни вверх/вниз, чтобы поменять порядок"
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.parseColor("#64748B"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                    layoutParams = lpMatchWrap(top = dp(2), bottom = dp(4))
+                })
             }
         }
 
@@ -2503,23 +2740,27 @@ class MainActivity : AppCompatActivity() {
         idx: Int,
         total: Int,
         dayBells: Map<Int, BellSlot>,
-        showShortenedStyle: Boolean
+        showShortenedStyle: Boolean,
+        container: LinearLayout
     ): LinearLayout {
         val style = ScheduleMeta.resolveStyle(lesson.subject, state.customStyles)
         val bell = dayBells[lesson.slot]
         val timeText = if (bell != null) "${bell.start}–${bell.end}" else "— : —"
         val isCancelled = lesson.cancelled
 
+        val defaultRowBg = if (isCancelled) {
+            roundRect(Color.parseColor("#111624"), 16f, Color.parseColor("#44F43F5E"))
+        } else {
+            roundRect(colCard, 16f, colBorder)
+        }
+
+        val rowGap = dp(8)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = if (isCancelled) {
-                roundRect(Color.parseColor("#111624"), 16f, Color.parseColor("#44F43F5E"))
-            } else {
-                roundRect(colCard, 16f, colBorder)
-            }
+            background = defaultRowBg
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            layoutParams = lpMatchWrap(bottom = dp(8))
+            layoutParams = lpMatchWrap(bottom = rowGap)
             alpha = if (isCancelled) 0.65f else 1f
         }
 
@@ -2535,7 +2776,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { openQuickSlotPicker(idx, lesson.slot) }
         })
 
-        // Subject + Time + Room (tap to edit)
+        // Subject + Time + Room (tap to edit, long-press + drag to reorder)
         val infoCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -2571,6 +2812,94 @@ class MainActivity : AppCompatActivity() {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         })
+
+        // Smooth long-press drag-and-drop on the subject block
+        var dragging = false
+        var lastRawY = 0f
+        var startRawY = 0f
+        var targetIdx = idx
+
+        infoCol.setOnLongClickListener { v ->
+            if (total <= 1) return@setOnLongClickListener false
+            dragging = true
+            targetIdx = idx
+            startRawY = lastRawY
+            v.parent?.requestDisallowInterceptTouchEvent(true)
+            row.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            row.elevation = dp(10).toFloat()
+            row.background = roundRect(colCardSoft, 16f, colAmber)
+            row.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start()
+            true
+        }
+
+        infoCol.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastRawY = event.rawY
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!dragging) {
+                        lastRawY = event.rawY
+                        false
+                    } else {
+                        val dy = event.rawY - startRawY
+                        row.translationY = dy
+                        val rowCenter = row.top + row.height / 2f + dy
+
+                        var newTarget = idx
+                        for (j in 0 until container.childCount) {
+                            val child = container.getChildAt(j)
+                            val childMid = child.top + child.height / 2f
+                            if (j < idx && rowCenter < childMid) {
+                                newTarget = minOf(newTarget, j)
+                            } else if (j > idx && rowCenter > childMid) {
+                                newTarget = maxOf(newTarget, j)
+                            }
+                        }
+
+                        if (newTarget != targetIdx) {
+                            targetIdx = newTarget
+                            row.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            val shiftStep = (row.height + rowGap).toFloat()
+                            for (j in 0 until container.childCount) {
+                                if (j == idx) continue
+                                val shift = when {
+                                    idx < targetIdx && j in (idx + 1)..targetIdx -> -shiftStep
+                                    idx > targetIdx && j in targetIdx until idx -> shiftStep
+                                    else -> 0f
+                                }
+                                container.getChildAt(j).animate().translationY(shift).setDuration(130).start()
+                            }
+                        }
+                        true
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (!dragging) {
+                        false
+                    } else {
+                        dragging = false
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                        if (event.actionMasked == MotionEvent.ACTION_UP && targetIdx != idx) {
+                            moveLessonOrder(idx, targetIdx)
+                        } else {
+                            row.animate().translationY(0f).scaleX(1f).scaleY(1f).setDuration(150).start()
+                            row.elevation = 0f
+                            row.background = defaultRowBg
+                            for (j in 0 until container.childCount) {
+                                if (j != idx) {
+                                    container.getChildAt(j).animate().translationY(0f).setDuration(150).start()
+                                }
+                            }
+                        }
+                        true
+                    }
+                }
+                else -> false
+            }
+        }
+
         row.addView(infoCol)
 
         // Up / Down swap buttons
@@ -2657,6 +2986,19 @@ class MainActivity : AppCompatActivity() {
         arr[idxB].subject = tmpSubj
         arr[idxB].room = tmpRoom
         arr[idxB].cancelled = tmpCanc
+        saveChanges("Порядок уроков изменён")
+    }
+
+    private fun moveLessonOrder(fromIdx: Int, toIdx: Int) {
+        val arr = ensureEditableDayList(selectedDay)
+        arr.sortBy { it.slot }
+        if (fromIdx !in arr.indices || toIdx !in arr.indices || fromIdx == toIdx) return
+        val slots = arr.map { it.slot }
+        val moved = arr.removeAt(fromIdx)
+        arr.add(toIdx, moved)
+        for (i in arr.indices) {
+            arr[i].slot = slots[i]
+        }
         saveChanges("Порядок уроков изменён")
     }
 
@@ -2973,7 +3315,6 @@ class MainActivity : AppCompatActivity() {
     // TAB 1: BELLS & LESSON RANGE (0..9 + Presets)
     // =========================================================================
     private fun renderBellsTab() {
-        // Presets Card
         val presetsCard = cardBox()
         presetsCard.addView(TextView(this).apply {
             text = "Быстрые пресеты звонков"
@@ -3005,7 +3346,6 @@ class MainActivity : AppCompatActivity() {
         presetsCard.addView(pRow)
         tabContentContainer.addView(presetsCard)
 
-        // Lesson Range (Min .. Max from 0 to 9)
         val rangeCard = cardBox(topMargin = dp(10))
         rangeCard.addView(TextView(this).apply {
             text = "Диапазон уроков (от 0 до 9)"
@@ -3047,7 +3387,6 @@ class MainActivity : AppCompatActivity() {
         rangeCard.addView(rangeRow)
         tabContentContainer.addView(rangeCard)
 
-        // Bell slots editor
         val bellsCard = cardBox(topMargin = dp(10))
         bellsCard.addView(TextView(this).apply {
             text = "Время звонков (нажми на время, чтобы изменить)"
@@ -3187,13 +3526,92 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // TAB 2: OPTIONS (Reliability, Clear All, Undo Hint, Widget Guide)
+    // TAB 2: OPTIONS (Reliability, Widget Theme, Subjects, Management, Guide)
     // =========================================================================
     private fun renderOptionsTab() {
         // 1. Reliability Card (Exact alarms + Battery optimization)
         val relCard = cardBox()
         val exactOk = WidgetAlarmScheduler.canScheduleExact(this)
-        // 2. Global Subjects Manager (Color, Emoji, Room & Rename across whole week)
+        val batteryOk = WidgetAlarmScheduler.isIgnoringBatteryOptimizations(this)
+
+        relCard.addView(TextView(this).apply {
+            text = "⚡ Чтобы виджет не зависал"
+            setTextColor(colText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        relCard.addView(TextView(this).apply {
+            text = "На Xiaomi, Samsung и Realme система может усыплять виджеты. Дай два разрешения — и уроки будут переключаться ровно по звонку:"
+            setTextColor(colMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            layoutParams = lpMatchWrap(top = dp(4), bottom = dp(10))
+        })
+
+        relCard.addView(statusActionRow(
+            title = "Точные звонки (AlarmManager)",
+            isOk = exactOk,
+            btnLabel = if (exactOk) "Готово ✓" else "Включить"
+        ) {
+            openExactAlarmSettings()
+        })
+
+        relCard.addView(statusActionRow(
+            title = "Без ограничений батареи",
+            isOk = batteryOk,
+            btnLabel = if (batteryOk) "Готово ✓" else "Настроить",
+            topMargin = dp(8)
+        ) {
+            openBatterySettings()
+        })
+        tabContentContainer.addView(relCard)
+
+        // 2. Widget Style Switcher (Gradient / Frosted Glass / Dark)
+        val themeCard = cardBox(topMargin = dp(10))
+        themeCard.addView(TextView(this).apply {
+            text = "✨ Стиль виджета"
+            setTextColor(colText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = lpMatchWrap(bottom = dp(4))
+        })
+        themeCard.addView(TextView(this).apply {
+            text = "Подбери оформление под свои обои на рабочем столе:"
+            setTextColor(colMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            layoutParams = lpMatchWrap(bottom = dp(10))
+        })
+
+        val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val themes = listOf(
+            Triple(WidgetTheme.GRADIENT, "🌈\nГрадиент", "Стиль: Градиент"),
+            Triple(WidgetTheme.GLASS, "🧊\nСтекло", "Стиль: Полупрозрачное стекло"),
+            Triple(WidgetTheme.DARK, "🖤\nТёмный", "Стиль: Тёмный минимализм")
+        )
+        themes.forEachIndexed { idx, (key, label, msg) ->
+            val isSel = state.widgetTheme == key
+            themeRow.addView(TextView(this).apply {
+                text = label
+                gravity = Gravity.CENTER
+                setTextColor(if (isSel) colAmber else colText)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = Typeface.DEFAULT_BOLD
+                background = if (isSel) roundRect(colAmberBg, 14f, colAmber) else roundRect(colBg, 14f, colBorder)
+                setPadding(dp(8), dp(10), dp(8), dp(10))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx > 0) marginStart = dp(7)
+                }
+                setOnClickListener {
+                    if (state.widgetTheme != key) {
+                        state.widgetTheme = key
+                        saveChanges(msg)
+                    }
+                }
+            })
+        }
+        themeCard.addView(themeRow)
+        tabContentContainer.addView(themeCard)
+
+        // 3. Global Subjects Manager (Color, Emoji, Room & Rename across whole week)
         val subjectsCard = cardBox(topMargin = dp(10))
         subjectsCard.addView(TextView(this).apply {
             text = "🎨 Предметы (цвета, эмодзи, кабинеты)"
@@ -3226,7 +3644,7 @@ class MainActivity : AppCompatActivity() {
         }
         tabContentContainer.addView(subjectsCard)
 
-        // 3. Schedule Management (Clear all / Reset default / Clear weekly)
+        // 4. Schedule Management (Clear all / Reset default / Clear weekly)
         val manageCard = cardBox(topMargin = dp(10))
         manageCard.addView(TextView(this).apply {
             text = "Управление расписанием"
@@ -3246,22 +3664,25 @@ class MainActivity : AppCompatActivity() {
             for (d in 1..5) state.baseSchedule[d] = mutableListOf()
             state.weeklyOverrides.clear()
             state.weeklyShortenedModes.clear()
+            state.weeklyNoLessonDays.clear()
             saveChanges("Расписание очищено! Если случайно — жми «↩ Отменить»")
         })
 
         manageCard.addView(actionButton("🧹 Сбросить правки этой недели", colAmber, colAmberBg, topMargin = dp(8)) {
             state.weeklyOverrides.clear()
             state.weeklyShortenedModes.clear()
-            saveChanges("Временные правки и сокращёнки недели сброшены")
+            state.weeklyNoLessonDays.clear()
+            saveChanges("Временные правки, сокращёнки и выходные недели сброшены")
         })
 
         manageCard.addView(actionButton("🔄 Загрузить готовый пример расписания", colSky, colSkyBg, topMargin = dp(8)) {
-            state = ScheduleRepository.createDefaultState()
+            val keepTheme = state.widgetTheme
+            state = ScheduleRepository.createDefaultState().apply { widgetTheme = keepTheme }
             saveChanges("Готовый пример загружен")
         })
         tabContentContainer.addView(manageCard)
 
-        // 4. How to place widget card
+        // 5. How to place widget card
         val guideCard = cardBox(topMargin = dp(10))
         guideCard.addView(TextView(this).apply {
             text = "📱 Как поставить виджет на экран"
@@ -3337,7 +3758,6 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { openGlobalSubjectDialog(summary) }
         }
 
-        // Gradient + Emoji preview tile
         row.addView(TextView(this).apply {
             text = style.emoji
             gravity = Gravity.CENTER
@@ -3402,7 +3822,6 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(18), dp(14), dp(18), dp(8))
         }
 
-        // Rename subject across whole week
         box.addView(sectionLabel("Название предмета (по всей неделе)"))
         val nameInput = EditText(this).apply {
             setText(summary.displayName)
@@ -3416,7 +3835,6 @@ class MainActivity : AppCompatActivity() {
         }
         box.addView(nameInput)
 
-        // Room across whole week
         box.addView(sectionLabel("Кабинет для всех уроков (пусто = ?)"))
         val roomInput = EditText(this).apply {
             setText(initialRoom)
@@ -3447,7 +3865,6 @@ class MainActivity : AppCompatActivity() {
         })
         box.addView(applyRoomCheck)
 
-        // Emoji picker
         box.addView(sectionLabel("Эмодзи предмета"))
         val emojiScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -3482,7 +3899,6 @@ class MainActivity : AppCompatActivity() {
         emojiScroll.addView(emojiRow)
         box.addView(emojiScroll)
 
-        // Gradient picker
         box.addView(sectionLabel("Цвет градиента виджета"))
         val gradScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
