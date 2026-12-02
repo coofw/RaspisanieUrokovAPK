@@ -604,82 +604,6 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Right side: ДАЛЬШЕ panel -->
-    <LinearLayout
-        android:id="@+id/widget_next_panel"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginStart="10dp"
-        android:layout_weight="42"
-        android:background="@drawable/bg_next_panel"
-        android:orientation="vertical"
-        android:padding="10dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:letterSpacing="0.07"
-            android:text="ДАЛЬШЕ"
-            android:textColor="#BFFFFFFF"
-            android:textSize="9sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/widget_next_empty"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:text="Последний урок на этот день 🎉"
-            android:textColor="#CCFFFFFF"
-            android:textSize="11sp"
-            android:visibility="gone" />
-
-        <!-- Next Row 0 -->
-        <LinearLayout
-            android:id="@+id/widget_next_row_0"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="7dp"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/widget_next_title_0"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="📐 Геометрия"
-                android:textColor="#FFFFFF"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_next_meta_0"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="14:00 • 2 ур. • каб. ?"
-                android:textColor="#BFFFFFFF"
-                android:textSize="9sp" />
-        </LinearLayout>
-
-        <!-- Next Row 1 -->
-        <LinearLayout
-            android:id="@+id/widget_next_row_1"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="7dp"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/widget_next_title_1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
     <!-- Right side: scrollable ДАЛЬШЕ panel -->
     <LinearLayout
         android:id="@+id/widget_next_panel"
@@ -1620,6 +1544,89 @@ object ScheduleCalculator {
                     nextAlarmMillis = millisAtNextMidnight(now)
                 )
             }
+        }
+
+        return WidgetSnapshot(
+            isEmpty = true,
+            statusLabel = "РАСПИСАНИЕ",
+            overrideBadgeText = null,
+            emoji = "🎉",
+            gradIndex = 13,
+            subject = "Уроков нет",
+            roomText = "Отдых",
+            timeRange = "— : —",
+            countdownTargetMillis = null,
+            countdownPrefix = "",
+            staticSubstatus = "Нажми, чтобы добавить",
+            totalDots = 0,
+            activeDotIndex = 0,
+            upcoming = emptyList(),
+            nextAlarmMillis = millisAtNextMidnight(now)
+        )
+    }
+}
+"""
+
+FILES[f"{PKG_DIR}/WidgetAlarmScheduler.kt"] = r"""package com.uroki.widget
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.PowerManager
+
+object WidgetAlarmScheduler {
+    private const val REQUEST_CODE = 4201
+
+    fun canScheduleExact(context: Context): Boolean {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            am.canScheduleExactAlarms()
+        } else {
+            true
+        }
+    }
+
+    fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        return pm.isIgnoringBatteryOptimizations(context.packageName)
+    }
+
+    private fun buildPendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, ScheduleWidgetProvider::class.java).apply {
+            action = ScheduleWidgetProvider.ACTION_REFRESH_WIDGET
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    fun scheduleNext(context: Context, triggerAtMillis: Long) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = buildPendingIntent(context)
+        val safeTrigger = triggerAtMillis.coerceAtLeast(System.currentTimeMillis() + 5_000L)
+        try {
+            if (canScheduleExact(context)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi)
+            }
+        } catch (_: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi)
+        }
+    }
+
+    fun cancel(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.cancel(buildPendingIntent(context))
+    }
+}
+"""
+
 FILES[f"{PKG_DIR}/NextLessonsWidgetService.kt"] = r"""package com.uroki.widget
 
 import android.content.Context
@@ -1679,13 +1686,11 @@ private class NextLessonsFactory(
             "${lesson.startStr} • ${lesson.slot} ур. • ${ScheduleMeta.formatRoom(lesson.room)}"
         )
 
-        // Tap on any scrolled row triggers the PendingIntent template to open settings
         views.setOnClickFillInIntent(R.id.widget_item_root, Intent())
         return views
     }
 
     override fun getLoadingView(): RemoteViews {
-        // Transparent placeholder prevents MIUI/HyperOS from flashing "Loading..." text
         return RemoteViews(context.packageName, R.layout.widget_next_item).apply {
             setTextViewText(R.id.widget_item_title, "")
             setTextViewText(R.id.widget_item_meta, "")
@@ -1757,7 +1762,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val views = buildRemoteViews(context, id, state, snapshot)
                     appWidgetManager.updateAppWidget(id, views)
                 }
-                // Force MIUI/HyperOS & Android launchers to reload scrollable list items immediately
                 appWidgetManager.notifyAppWidgetViewDataChanged(ids, R.id.widget_next_list)
                 WidgetAlarmScheduler.scheduleNext(context, snapshot.nextAlarmMillis)
             }
@@ -1842,7 +1846,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            // Scrollable ДАЛЬШЕ list setup
             val headerText = if (snap.upcoming.size > 3) {
                 "ДАЛЬШЕ (${snap.upcoming.size}) ↕"
             } else {
@@ -2275,23 +2278,31 @@ class MainActivity : AppCompatActivity() {
 
         card.addView(left)
         card.addView(pvRightPanel)
-        pvNextHeader.text = if (snap.upcoming.size > 3) "ДАЛЬШЕ (${snap.upcoming.size}) ↕" else "ДАЛЬШЕ"
-        pvNextList.removeAllViews()
-        if (snap.upcoming.isEmpty()) {
-            pvNextList.addView(TextView(this).apply {
-                text = if (snap.isEmpty) "Свободный день!" else "Последний урок на этот день 🎉"
-                setTextColor(Color.parseColor("#CCFFFFFF"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-                gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(114))
-            })
-        } else {
-            snap.upcoming.forEach { l ->
-                val st = ScheduleMeta.resolveStyle(l.subject, state.customStyles)
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(0, dp(3), 0, dp(4))
-                    layoutParams = lpMatchWrap()
+        return card
+    }
+
+    private fun updateLivePreview() {
+        val snap = ScheduleCalculator.calculate(state)
+        val grad = ScheduleMeta.getGradient(snap.gradIndex)
+
+        when (state.widgetTheme) {
+            WidgetTheme.GLASS -> {
+                previewContainer.background = roundRect(
+                    Color.parseColor("#780F172A"),
+                    24f,
+                    Color.parseColor("#4DFFFFFF")
+                )
+                pvRightPanel.background = roundRect(
+                    Color.parseColor("#40000000"),
+                    16f,
+                    Color.parseColor("#30FFFFFF")
+                )
+                pvEmoji.background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(grad.startColor, grad.endColor)
+                ).apply {
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), Color.parseColor("#38FFFFFF"))
                 }
             }
             WidgetTheme.DARK -> {
@@ -2302,7 +2313,11 @@ class MainActivity : AppCompatActivity() {
                     cornerRadius = dp(24).toFloat()
                     setStroke(dp(1), Color.parseColor("#28FFFFFF"))
                 }
-                pvRightPanel.background = roundRect(Color.parseColor("#CC1A263D"), 16f, Color.parseColor("#1EFFFFFF"))
+                pvRightPanel.background = roundRect(
+                    Color.parseColor("#CC1A263D"),
+                    16f,
+                    Color.parseColor("#1EFFFFFF")
+                )
                 pvEmoji.background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
                     intArrayOf(grad.startColor, grad.endColor)
@@ -2319,8 +2334,16 @@ class MainActivity : AppCompatActivity() {
                     cornerRadius = dp(24).toFloat()
                     setStroke(dp(1), Color.parseColor("#26FFFFFF"))
                 }
-                pvRightPanel.background = roundRect(Color.parseColor("#36000000"), 16f, Color.parseColor("#1CFFFFFF"))
-                pvEmoji.background = roundRect(Color.parseColor("#26FFFFFF"), 14f, Color.parseColor("#2EFFFFFF"))
+                pvRightPanel.background = roundRect(
+                    Color.parseColor("#36000000"),
+                    16f,
+                    Color.parseColor("#1CFFFFFF")
+                )
+                pvEmoji.background = roundRect(
+                    Color.parseColor("#26FFFFFF"),
+                    14f,
+                    Color.parseColor("#2EFFFFFF")
+                )
             }
         }
 
@@ -2373,6 +2396,7 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
+        pvNextHeader.text = if (snap.upcoming.size > 3) "ДАЛЬШЕ (${snap.upcoming.size}) ↕" else "ДАЛЬШЕ"
         pvNextList.removeAllViews()
         if (snap.upcoming.isEmpty()) {
             pvNextList.addView(TextView(this).apply {
@@ -2380,14 +2404,15 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(Color.parseColor("#CCFFFFFF"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(114))
             })
         } else {
             snap.upcoming.forEach { l ->
                 val st = ScheduleMeta.resolveStyle(l.subject, state.customStyles)
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    layoutParams = lpMatchWrap(top = dp(7))
+                    setPadding(0, dp(3), 0, dp(4))
+                    layoutParams = lpMatchWrap()
                 }
                 row.addView(TextView(this).apply {
                     text = "${st.emoji} ${ScheduleMeta.shortName(l.subject)}"
@@ -3755,7 +3780,6 @@ class MainActivity : AppCompatActivity() {
 
         var programmaticChange = false
 
-        // Directly adds or subtracts minutes from the given HH:MM pair
         fun shiftField(hBox: EditText, mBox: EditText, deltaMins: Int) {
             val h = hBox.text.toString().trim().toIntOrNull()
             val m = mBox.text.toString().trim().ifEmpty { "0" }.toIntOrNull()
@@ -3804,7 +3828,6 @@ class MainActivity : AppCompatActivity() {
             inputRow.addView(mBox)
             section.addView(inputRow)
 
-            // Dedicated +30 / +40 / +45 min buttons for this field
             val plusRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = lpMatchWrap(bottom = dp(5))
@@ -3826,7 +3849,6 @@ class MainActivity : AppCompatActivity() {
             }
             section.addView(plusRow)
 
-            // Dedicated -30 / -40 / -45 min buttons for this field
             val minusRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
             }
