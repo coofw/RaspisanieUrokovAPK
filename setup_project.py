@@ -3,7 +3,7 @@ import os
 FILES = {}
 
 # ==============================================================================
-# 1. GRADLE CONFIGURATION
+# 1. GRADLE CONFIGURATION (v1.5)
 # ==============================================================================
 FILES["settings.gradle.kts"] = r"""pluginManagement {
     repositories {
@@ -48,8 +48,8 @@ android {
         applicationId = "com.uroki.widget"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.4"
+        versionCode = 7
+        versionName = "1.5"
     }
 
     signingConfigs {
@@ -96,8 +96,10 @@ FILES["app/src/main/AndroidManifest.xml"] = r"""<?xml version="1.0" encoding="ut
 
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
+        android:name=".UrokiApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -121,6 +123,7 @@ FILES["app/src/main/AndroidManifest.xml"] = r"""<?xml version="1.0" encoding="ut
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.uroki.widget.ACTION_REFRESH_WIDGET" />
+                <action android:name="com.uroki.widget.ACTION_LESSON_NOTIFY" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -172,7 +175,7 @@ FILES["app/src/main/res/values/styles.xml"] = r"""<?xml version="1.0" encoding="
 </resources>
 """
 
-# App Icons (Minimalist amber gradient + schedule/clock vector)
+# App Icons + Notification Status Bar Icon
 FILES["app/src/main/res/drawable/ic_launcher_bg.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
@@ -219,6 +222,18 @@ FILES["app/src/main/res/drawable/ic_launcher_fg.xml"] = r"""<?xml version="1.0" 
         android:strokeWidth="2.4"
         android:strokeLineCap="round"
         android:pathData="M67,58.5 L67,64 L71.5,66.5" />
+</vector>
+"""
+
+FILES["app/src/main/res/drawable/ic_stat_bell.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.9,2 2,2zM18,16v-5c0,-3.07 -1.63,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5S10.5,3.17 10.5,4v0.68C7.64,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z" />
 </vector>
 """
 
@@ -380,6 +395,25 @@ FILES["app/src/main/res/drawable/bg_next_panel_dark.xml"] = r"""<?xml version="1
 </shape>
 """
 
+FILES["app/src/main/res/drawable/progress_lesson.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <corners android:radius="99dp" />
+            <solid android:color="#38FFFFFF" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <corners android:radius="99dp" />
+                <solid android:color="#FFFFFF" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>
+"""
+
 FILES["app/src/main/res/drawable/dot_active.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
     <size android:width="7dp" android:height="7dp" />
@@ -408,8 +442,8 @@ FILES["app/src/main/res/layout/widget_next_item.xml"] = r"""<?xml version="1.0" 
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="3.5dp"
-    android:paddingBottom="3.5dp">
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp">
 
     <TextView
         android:id="@+id/widget_item_title"
@@ -429,13 +463,13 @@ FILES["app/src/main/res/layout/widget_next_item.xml"] = r"""<?xml version="1.0" 
         android:layout_marginTop="1dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="14:00 • 2 ур. • каб. ?"
+        android:text="14:00 • 2 ур."
         android:textColor="#BFFFFFFF"
         android:textSize="9sp" />
 </LinearLayout>
 """
 
-# Native Home Screen Widget Layout (clean, scrollable ДАЛЬШЕ list, tap opens settings)
+# Native Home Screen Widget Layout (RelativeLayout right panel fixes Redmi/MIUI ListView clipping)
 FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -583,11 +617,24 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
             android:textColor="#D9FFFFFF"
             android:textSize="12sp" />
 
+        <!-- Lesson Progress Bar (visible during active lesson) -->
+        <ProgressBar
+            android:id="@+id/widget_progress_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginEnd="6dp"
+            android:max="100"
+            android:progress="40"
+            android:progressDrawable="@drawable/progress_lesson"
+            android:visibility="gone" />
+
         <!-- Progress dots (up to 10 lessons: 0..9) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="7dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -604,24 +651,25 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Right side: scrollable ДАЛЬШЕ panel -->
-    <LinearLayout
+    <!-- Right side: RelativeLayout fixes MIUI/HyperOS ListView height clipping -->
+    <RelativeLayout
         android:id="@+id/widget_next_panel"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_marginStart="10dp"
         android:layout_weight="42"
         android:background="@drawable/bg_next_panel"
-        android:orientation="vertical"
         android:padding="10dp">
 
         <TextView
             android:id="@+id/widget_next_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
             android:ellipsize="end"
             android:letterSpacing="0.07"
             android:maxLines="1"
+            android:paddingBottom="4dp"
             android:text="ДАЛЬШЕ"
             android:textColor="#BFFFFFFF"
             android:textSize="9sp"
@@ -630,8 +678,9 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
         <TextView
             android:id="@+id/widget_next_empty"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:layout_below="@id/widget_next_header"
+            android:layout_alignParentBottom="true"
             android:gravity="center_vertical"
             android:text="Последний урок на этот день 🎉"
             android:textColor="#CCFFFFFF"
@@ -641,9 +690,9 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
         <ListView
             android:id="@+id/widget_next_list"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="4dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:layout_below="@id/widget_next_header"
+            android:layout_alignParentBottom="true"
             android:cacheColorHint="#00000000"
             android:divider="@null"
             android:dividerHeight="0dp"
@@ -651,14 +700,194 @@ FILES["app/src/main/res/layout/widget_schedule.xml"] = r"""<?xml version="1.0" e
             android:listSelector="@android:color/transparent"
             android:requiresFadingEdge="vertical"
             android:scrollbars="none" />
-    </LinearLayout>
+    </RelativeLayout>
 </LinearLayout>
 """
 
+# === КОНЕЦ ЧАСТИ 1 ИЗ 3 ===
+
 # ==============================================================================
-# 3. KOTLIN SOURCE FILES
+# 3. KOTLIN SOURCE FILES — ЯДРО, ЛОГИ, КОД ПЕРЕНОСА, УВЕДОМЛЕНИЯ И ВИДЖЕТ (v1.5)
 # ==============================================================================
 PKG_DIR = "app/src/main/java/com/uroki/widget"
+
+FILES[f"{PKG_DIR}/UrokiApp.kt"] = r"""package com.uroki.widget
+
+import android.app.Application
+
+class UrokiApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        AppLogger.installCrashHandler(this)
+        LessonNotificationHelper.ensureChannel(this)
+        AppLogger.info(this, "App", "Запуск приложения v1.5")
+    }
+}
+"""
+
+FILES[f"{PKG_DIR}/AppLogger.kt"] = r"""package com.uroki.widget
+
+import android.content.Context
+import android.os.Build
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.PrintWriter
+import java.io.StringWriter
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class LogEntry(
+    val timestamp: Long,
+    val level: String,
+    val tag: String,
+    val message: String
+)
+
+object AppLogger {
+    private const val PREFS_NAME = "uroki_widget_logs_v1"
+    private const val KEY_LOGS = "logs_json"
+    private const val MAX_LOGS = 150
+
+    const val LEVEL_INFO = "INFO"
+    const val LEVEL_ERROR = "ERR"
+
+    private val lock = Any()
+    @Volatile
+    private var crashHandlerInstalled = false
+
+    fun installCrashHandler(context: Context) {
+        if (crashHandlerInstalled) return
+        crashHandlerInstalled = true
+        val appCtx = context.applicationContext
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try {
+                error(appCtx, "CRASH", "Вылет в потоке ${thread.name}", throwable)
+            } catch (_: Exception) {
+            }
+            previous?.uncaughtException(thread, throwable)
+        }
+    }
+
+    fun info(context: Context, tag: String, message: String) {
+        append(context, LEVEL_INFO, tag, message)
+    }
+
+    fun error(context: Context, tag: String, message: String, throwable: Throwable? = null) {
+        val fullMsg = if (throwable != null) {
+            val sw = StringWriter()
+            throwable.printStackTrace(PrintWriter(sw))
+            val trace = sw.toString().trim().take(900)
+            "$message: ${throwable.javaClass.simpleName}: ${throwable.message ?: ""}\n$trace"
+        } else {
+            message
+        }
+        append(context, LEVEL_ERROR, tag, fullMsg)
+    }
+
+    private fun append(context: Context, level: String, tag: String, message: String) {
+        synchronized(lock) {
+            try {
+                val appCtx = context.applicationContext
+                val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val raw = prefs.getString(KEY_LOGS, null)
+                val arr = if (raw != null) {
+                    try {
+                        JSONArray(raw)
+                    } catch (_: Exception) {
+                        JSONArray()
+                    }
+                } else {
+                    JSONArray()
+                }
+
+                arr.put(JSONObject().apply {
+                    put("ts", System.currentTimeMillis())
+                    put("lvl", level)
+                    put("tag", tag)
+                    put("msg", message.take(1200))
+                })
+
+                val trimmed = if (arr.length() > MAX_LOGS) {
+                    val out = JSONArray()
+                    val start = arr.length() - MAX_LOGS
+                    for (i in start until arr.length()) {
+                        out.put(arr.get(i))
+                    }
+                    out
+                } else {
+                    arr
+                }
+
+                val editor = prefs.edit().putString(KEY_LOGS, trimmed.toString())
+                if (level == LEVEL_ERROR) {
+                    editor.commit()
+                } else {
+                    editor.apply()
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun getEntries(context: Context, onlyErrors: Boolean = false): List<LogEntry> {
+        synchronized(lock) {
+            return try {
+                val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val raw = prefs.getString(KEY_LOGS, null) ?: return emptyList()
+                val arr = JSONArray(raw)
+                val list = mutableListOf<LogEntry>()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val lvl = obj.optString("lvl", LEVEL_INFO)
+                    if (onlyErrors && lvl != LEVEL_ERROR) continue
+                    list.add(
+                        LogEntry(
+                            timestamp = obj.optLong("ts", 0L),
+                            level = lvl,
+                            tag = obj.optString("tag", "App"),
+                            message = obj.optString("msg", "")
+                        )
+                    )
+                }
+                list.reversed()
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    fun formatForCopy(context: Context, onlyErrors: Boolean = false): String {
+        val entries = getEntries(context, onlyErrors)
+        val df = SimpleDateFormat("dd.MM HH:mm:ss", Locale.US)
+        val sb = StringBuilder()
+        sb.appendLine("=== Расписание уроков v1.5 ===")
+        sb.appendLine("Устройство: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
+        sb.appendLine("Записей: ${entries.size} (${if (onlyErrors) "только ошибки" else "все"})")
+        sb.appendLine("==============================")
+        if (entries.isEmpty()) {
+            sb.appendLine("Лог пуст.")
+        } else {
+            entries.forEach { e ->
+                val t = df.format(Date(e.timestamp))
+                sb.appendLine("[$t] [${e.level}] [${e.tag}] ${e.message}")
+            }
+        }
+        return sb.toString().trim()
+    }
+
+    fun clear(context: Context) {
+        synchronized(lock) {
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_LOGS)
+                .apply()
+        }
+    }
+}
+"""
 
 FILES[f"{PKG_DIR}/Models.kt"] = r"""package com.uroki.widget
 
@@ -730,7 +959,12 @@ data class AppState(
     var weeklyBellOverrides: MutableMap<Int, MutableMap<Int, BellSlot>> = mutableMapOf(),
     var weeklyNoLessonDays: MutableSet<Int> = mutableSetOf(),
     var customStyles: MutableMap<String, SubjectStyle> = mutableMapOf(),
-    var widgetTheme: String = WidgetTheme.GRADIENT
+    var widgetTheme: String = WidgetTheme.GRADIENT,
+    // v1.5 options (backward-compatible defaults)
+    var hideUnknownRoom: Boolean = false,
+    var showProgressBar: Boolean = true,
+    var notifyBeforeEnabled: Boolean = false,
+    var notifyBeforeMinutes: Int = 3
 )
 
 object ScheduleMeta {
@@ -821,9 +1055,23 @@ object ScheduleMeta {
         return GRADIENTS.getOrElse(index) { GRADIENTS.last() }
     }
 
-    fun formatRoom(room: String): String {
+    fun formatRoom(room: String, hideUnknown: Boolean = false): String {
         val trimmed = room.trim()
-        return if (trimmed.isEmpty()) "каб. ?" else "каб. $trimmed"
+        return when {
+            trimmed.isNotEmpty() -> "каб. $trimmed"
+            hideUnknown -> ""
+            else -> "каб. ?"
+        }
+    }
+
+    fun formatLessonMeta(slot: Int, room: String, hideUnknown: Boolean): String {
+        val r = formatRoom(room, hideUnknown)
+        return if (r.isEmpty()) "$slot ур." else "$slot ур. • $r"
+    }
+
+    fun formatNextMeta(startStr: String, slot: Int, room: String, hideUnknown: Boolean): String {
+        val r = formatRoom(room, hideUnknown)
+        return if (r.isEmpty()) "$startStr • $slot ур." else "$startStr • $slot ур. • $r"
     }
 
     fun shortName(subject: String): String {
@@ -873,6 +1121,10 @@ fun AppState.toJsonString(): String {
     root.put("maxLesson", maxLesson)
     root.put("weekKey", weekKey)
     root.put("widgetTheme", widgetTheme)
+    root.put("hideUnknownRoom", hideUnknownRoom)
+    root.put("showProgressBar", showProgressBar)
+    root.put("notifyBeforeEnabled", notifyBeforeEnabled)
+    root.put("notifyBeforeMinutes", notifyBeforeMinutes)
 
     val bellsObj = JSONObject()
     bells.forEach { (slot, b) ->
@@ -944,12 +1196,19 @@ fun appStateFromJson(raw: String): AppState {
     val root = JSONObject(raw)
     val parsedTheme = root.optString("widgetTheme", WidgetTheme.GRADIENT)
     val safeTheme = if (parsedTheme == WidgetTheme.GLASS || parsedTheme == WidgetTheme.DARK) parsedTheme else WidgetTheme.GRADIENT
+    val parsedNotifyMin = root.optInt("notifyBeforeMinutes", 3).let {
+        if (it in listOf(1, 2, 3, 5, 10)) it else 3
+    }
 
     val state = AppState(
         minLesson = root.optInt("minLesson", 0).coerceIn(0, 9),
         maxLesson = root.optInt("maxLesson", 6).coerceIn(0, 9),
         weekKey = root.optString("weekKey", currentWeekKey()),
-        widgetTheme = safeTheme
+        widgetTheme = safeTheme,
+        hideUnknownRoom = root.optBoolean("hideUnknownRoom", false),
+        showProgressBar = root.optBoolean("showProgressBar", true),
+        notifyBeforeEnabled = root.optBoolean("notifyBeforeEnabled", false),
+        notifyBeforeMinutes = parsedNotifyMin
     )
     if (state.minLesson > state.maxLesson) state.maxLesson = state.minLesson
 
@@ -1070,6 +1329,51 @@ fun appStateFromJson(raw: String): AppState {
 }
 """
 
+FILES[f"{PKG_DIR}/ScheduleShareCodec.kt"] = r"""package com.uroki.widget
+
+import android.util.Base64
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+
+object ScheduleShareCodec {
+    const val PREFIX = "UROKI1:"
+
+    fun encode(state: AppState): String {
+        val jsonBytes = state.toJsonString().toByteArray(Charsets.UTF_8)
+        val baos = ByteArrayOutputStream()
+        GZIPOutputStream(baos).use { gz ->
+            gz.write(jsonBytes)
+        }
+        val b64 = Base64.encodeToString(
+            baos.toByteArray(),
+            Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING
+        )
+        return PREFIX + b64
+    }
+
+    fun decode(rawInput: String): AppState {
+        val cleaned = rawInput.trim().replace("\\s+".toRegex(), "")
+        if (!cleaned.startsWith(PREFIX)) {
+            throw IllegalArgumentException("Код должен начинаться с $PREFIX")
+        }
+        val payload = cleaned.removePrefix(PREFIX)
+        if (payload.isEmpty()) {
+            throw IllegalArgumentException("Пустой код расписания")
+        }
+        val compressed = Base64.decode(payload, Base64.URL_SAFE or Base64.NO_WRAP)
+        val jsonStr = GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use {
+            it.readText()
+        }
+        if (!jsonStr.trim().startsWith("{")) {
+            throw IllegalArgumentException("Повреждённый формат данных")
+        }
+        return appStateFromJson(jsonStr)
+    }
+}
+"""
+
 FILES[f"{PKG_DIR}/ScheduleRepository.kt"] = r"""package com.uroki.widget
 
 import android.content.Context
@@ -1185,7 +1489,8 @@ object ScheduleRepository {
         val state = if (raw != null) {
             try {
                 appStateFromJson(raw)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                AppLogger.error(context, "Repo", "Ошибка чтения состояния, сброс на дефолт", e)
                 createDefaultState()
             }
         } else {
@@ -1194,6 +1499,7 @@ object ScheduleRepository {
 
         val nowWeek = currentWeekKey()
         if (state.weekKey != nowWeek) {
+            AppLogger.info(context, "Repo", "Новая неделя ($nowWeek): автосброс временных правок")
             state.weekKey = nowWeek
             state.weeklyOverrides.clear()
             state.weeklyShortenedModes.clear()
@@ -1217,7 +1523,8 @@ object ScheduleRepository {
         }
         state.weekKey = currentWeekKey()
         saveInternal(context, state)
-        ScheduleWidgetProvider.updateAllWidgets(context)
+        ScheduleWidgetProvider.updateAllWidgets(context, forceListRebind = true)
+        LessonNotificationHelper.scheduleNext(context, state)
     }
 
     private fun getUndoList(context: Context): MutableList<String> {
@@ -1257,11 +1564,14 @@ object ScheduleRepository {
         saveUndoList(context, list)
         val restored = try {
             appStateFromJson(previousJson)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            AppLogger.error(context, "Repo", "Ошибка Undo", e)
             return null
         }
         saveInternal(context, restored)
-        ScheduleWidgetProvider.updateAllWidgets(context)
+        ScheduleWidgetProvider.updateAllWidgets(context, forceListRebind = true)
+        LessonNotificationHelper.scheduleNext(context, restored)
+        AppLogger.info(context, "Repo", "Выполнен Undo (осталось ${list.size})")
         return restored
     }
 }
@@ -1283,6 +1593,8 @@ data class ActiveLesson(
 
 data class WidgetSnapshot(
     val isEmpty: Boolean,
+    val isLessonActive: Boolean,
+    val lessonProgressPercent: Int,
     val statusLabel: String,
     val overrideBadgeText: String?,
     val emoji: String,
@@ -1299,9 +1611,17 @@ data class WidgetSnapshot(
     val nextAlarmMillis: Long
 )
 
+data class NextNotifyTarget(
+    val triggerAtMillis: Long,
+    val lesson: ActiveLesson,
+    val minutesBefore: Int,
+    val notifyKey: String
+)
+
 object ScheduleCalculator {
 
     private const val SHORTEN_MINUTES = 10
+    private const val PROGRESS_REFRESH_INTERVAL_MS = 120_000L
 
     fun calDayToIsoDay(calDay: Int): Int {
         return if (calDay == Calendar.SUNDAY) 7 else calDay - 1
@@ -1437,14 +1757,19 @@ object ScheduleCalculator {
             .sortedBy { it.slot }
     }
 
-    private fun millisAtTodayMinute(now: Calendar, totalMinutes: Int): Long {
+    private fun millisAtDayOffsetMinute(now: Calendar, dayOffset: Int, totalMinutes: Int): Long {
         val target = (now.clone() as Calendar).apply {
+            if (dayOffset != 0) add(Calendar.DAY_OF_YEAR, dayOffset)
             set(Calendar.HOUR_OF_DAY, totalMinutes / 60)
             set(Calendar.MINUTE, totalMinutes % 60)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
         return target.timeInMillis
+    }
+
+    private fun millisAtTodayMinute(now: Calendar, totalMinutes: Int): Long {
+        return millisAtDayOffsetMinute(now, 0, totalMinutes)
     }
 
     private fun millisAtNextMidnight(now: Calendar): Long {
@@ -1458,10 +1783,38 @@ object ScheduleCalculator {
         return next.timeInMillis
     }
 
+    fun findNextNotificationTarget(state: AppState, now: Calendar = Calendar.getInstance()): NextNotifyTarget? {
+        if (!state.notifyBeforeEnabled) return null
+        val minsBefore = state.notifyBeforeMinutes.coerceIn(1, 15)
+        val leadMs = minsBefore * 60_000L
+        val nowMillis = now.timeInMillis
+        val todayIso = calDayToIsoDay(now.get(Calendar.DAY_OF_WEEK))
+
+        for (dayOffset in 0..7) {
+            val targetIso = ((todayIso - 1 + dayOffset) % 7) + 1
+            val lessons = getActiveLessonsForDay(state, targetIso)
+            for (lesson in lessons) {
+                val startMs = millisAtDayOffsetMinute(now, dayOffset, lesson.startMin)
+                val triggerMs = startMs - leadMs
+                if (triggerMs > nowMillis + 5_000L) {
+                    val key = "${startMs}_${lesson.slot}_${lesson.subject}"
+                    return NextNotifyTarget(
+                        triggerAtMillis = triggerMs,
+                        lesson = lesson,
+                        minutesBefore = minsBefore,
+                        notifyKey = key
+                    )
+                }
+            }
+        }
+        return null
+    }
+
     fun calculate(state: AppState, now: Calendar = Calendar.getInstance()): WidgetSnapshot {
         val isoDay = calDayToIsoDay(now.get(Calendar.DAY_OF_WEEK))
         val nowMillis = now.timeInMillis
         val todayLessons = getActiveLessonsForDay(state, isoDay)
+        val hideUnknown = state.hideUnknownRoom
 
         val currentIdx = todayLessons.indexOfFirst { l ->
             val startMs = millisAtTodayMinute(now, l.startMin)
@@ -1471,16 +1824,28 @@ object ScheduleCalculator {
 
         if (currentIdx != -1) {
             val lesson = todayLessons[currentIdx]
+            val startMs = millisAtTodayMinute(now, lesson.startMin)
             val endMs = millisAtTodayMinute(now, lesson.endMin)
+            val durationMs = (endMs - startMs).coerceAtLeast(1L)
+            val elapsedMs = (nowMillis - startMs).coerceIn(0L, durationMs)
+            val progressPct = ((elapsedMs * 100L) / durationMs).toInt().coerceIn(0, 100)
             val style = ScheduleMeta.resolveStyle(lesson.subject, state.customStyles)
+            val nextWake = if (state.showProgressBar) {
+                minOf(endMs + 1000L, nowMillis + PROGRESS_REFRESH_INTERVAL_MS)
+            } else {
+                endMs + 1000L
+            }
+
             return WidgetSnapshot(
                 isEmpty = false,
+                isLessonActive = true,
+                lessonProgressPercent = progressPct,
                 statusLabel = "СЕЙЧАС ИДЁТ",
                 overrideBadgeText = badgeForDay(state, isoDay),
                 emoji = style.emoji,
                 gradIndex = style.gradIndex,
                 subject = lesson.subject,
-                roomText = "${lesson.slot} ур. • ${ScheduleMeta.formatRoom(lesson.room)}",
+                roomText = ScheduleMeta.formatLessonMeta(lesson.slot, lesson.room, hideUnknown),
                 timeRange = "${lesson.startStr} – ${lesson.endStr}",
                 countdownTargetMillis = endMs,
                 countdownPrefix = "До конца ",
@@ -1488,7 +1853,7 @@ object ScheduleCalculator {
                 totalDots = todayLessons.size,
                 activeDotIndex = currentIdx,
                 upcoming = todayLessons.drop(currentIdx + 1),
-                nextAlarmMillis = endMs + 1000L
+                nextAlarmMillis = nextWake
             )
         }
 
@@ -1502,12 +1867,14 @@ object ScheduleCalculator {
             val style = ScheduleMeta.resolveStyle(lesson.subject, state.customStyles)
             return WidgetSnapshot(
                 isEmpty = false,
+                isLessonActive = false,
+                lessonProgressPercent = 0,
                 statusLabel = if (upcomingIdx == 0) "СЛЕДУЮЩИЙ УРОК" else "ПЕРЕМЕНА • ДАЛЕЕ",
                 overrideBadgeText = badgeForDay(state, isoDay),
                 emoji = style.emoji,
                 gradIndex = style.gradIndex,
                 subject = lesson.subject,
-                roomText = "${lesson.slot} ур. • ${ScheduleMeta.formatRoom(lesson.room)}",
+                roomText = ScheduleMeta.formatLessonMeta(lesson.slot, lesson.room, hideUnknown),
                 timeRange = "${lesson.startStr} – ${lesson.endStr}",
                 countdownTargetMillis = startMs,
                 countdownPrefix = "Через ",
@@ -1528,12 +1895,14 @@ object ScheduleCalculator {
                 val sub = if (offset == 1) "Завтра" else (ScheduleMeta.DAY_ACC[nextIso] ?: "Скоро")
                 return WidgetSnapshot(
                     isEmpty = false,
+                    isLessonActive = false,
+                    lessonProgressPercent = 0,
                     statusLabel = "СЛЕДУЮЩИЙ УРОК",
                     overrideBadgeText = badgeForDay(state, nextIso),
                     emoji = style.emoji,
                     gradIndex = style.gradIndex,
                     subject = first.subject,
-                    roomText = "${first.slot} ур. • ${ScheduleMeta.formatRoom(first.room)}",
+                    roomText = ScheduleMeta.formatLessonMeta(first.slot, first.room, hideUnknown),
                     timeRange = "${first.startStr} – ${first.endStr}",
                     countdownTargetMillis = null,
                     countdownPrefix = "",
@@ -1548,6 +1917,8 @@ object ScheduleCalculator {
 
         return WidgetSnapshot(
             isEmpty = true,
+            isLessonActive = false,
+            lessonProgressPercent = 0,
             statusLabel = "РАСПИСАНИЕ",
             overrideBadgeText = null,
             emoji = "🎉",
@@ -1567,6 +1938,221 @@ object ScheduleCalculator {
 }
 """
 
+FILES[f"{PKG_DIR}/LessonNotificationHelper.kt"] = r"""package com.uroki.widget
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+object LessonNotificationHelper {
+    const val ACTION_LESSON_NOTIFY = "com.uroki.widget.ACTION_LESSON_NOTIFY"
+    private const val CHANNEL_ID = "uroki_before_lesson_v1"
+    private const val ALARM_REQUEST_CODE = 4202
+    private const val NOTIF_ID = 7301
+    private const val PREFS_DEDUP = "uroki_notif_dedup_v1"
+    private const val KEY_LAST_SENT = "last_sent_key"
+
+    private const val EXTRA_SUBJECT = "extra_subject"
+    private const val EXTRA_ROOM = "extra_room"
+    private const val EXTRA_SLOT = "extra_slot"
+    private const val EXTRA_START = "extra_start"
+    private const val EXTRA_MINS = "extra_mins"
+    private const val EXTRA_KEY = "extra_key"
+
+    fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+                val ch = NotificationChannel(
+                    CHANNEL_ID,
+                    "Напоминания до урока",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Уведомления на перемене за пару минут до начала урока"
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                }
+                nm.createNotificationChannel(ch)
+            }
+        }
+    }
+
+    fun hasPermission(context: Context): Boolean {
+        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    private fun buildAlarmPendingIntent(
+        context: Context,
+        target: NextNotifyTarget?
+    ): PendingIntent {
+        val intent = Intent(context, ScheduleWidgetProvider::class.java).apply {
+            action = ACTION_LESSON_NOTIFY
+            if (target != null) {
+                putExtra(EXTRA_SUBJECT, target.lesson.subject)
+                putExtra(EXTRA_ROOM, target.lesson.room)
+                putExtra(EXTRA_SLOT, target.lesson.slot)
+                putExtra(EXTRA_START, target.lesson.startStr)
+                putExtra(EXTRA_MINS, target.minutesBefore)
+                putExtra(EXTRA_KEY, target.notifyKey)
+            }
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            ALARM_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    fun cancel(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.cancel(buildAlarmPendingIntent(context, null))
+    }
+
+    fun scheduleNext(context: Context, state: AppState) {
+        ensureChannel(context)
+        if (!state.notifyBeforeEnabled) {
+            cancel(context)
+            return
+        }
+        val target = ScheduleCalculator.findNextNotificationTarget(state)
+        if (target == null) {
+            cancel(context)
+            AppLogger.info(context, "Notify", "Нет ближайших уроков для уведомления")
+            return
+        }
+
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = buildAlarmPendingIntent(context, target)
+        val safeTrigger = target.triggerAtMillis.coerceAtLeast(System.currentTimeMillis() + 5_000L)
+        try {
+            if (WidgetAlarmScheduler.canScheduleExact(context)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi)
+            }
+            val fmt = SimpleDateFormat("dd.MM HH:mm", Locale.US).format(Date(safeTrigger))
+            AppLogger.info(
+                context,
+                "Notify",
+                "Запланировано на $fmt: ${target.lesson.subject} (за ${target.minutesBefore} мин)"
+            )
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi)
+            AppLogger.error(context, "Notify", "Fallback будильник уведомления (нет exact)", e)
+        }
+    }
+
+    fun showFromIntent(context: Context, intent: Intent) {
+        ensureChannel(context)
+        val state = ScheduleRepository.load(context)
+        if (!state.notifyBeforeEnabled) {
+            cancel(context)
+            return
+        }
+        if (!hasPermission(context)) {
+            AppLogger.error(context, "Notify", "Нет разрешения POST_NOTIFICATIONS — пуш не показан")
+            return
+        }
+
+        val subject = intent.getStringExtra(EXTRA_SUBJECT) ?: return
+        val room = intent.getStringExtra(EXTRA_ROOM) ?: ""
+        val slot = intent.getIntExtra(EXTRA_SLOT, 1)
+        val startStr = intent.getStringExtra(EXTRA_START) ?: ""
+        val mins = intent.getIntExtra(EXTRA_MINS, state.notifyBeforeMinutes)
+        val key = intent.getStringExtra(EXTRA_KEY) ?: ""
+
+        val prefs = context.getSharedPreferences(PREFS_DEDUP, Context.MODE_PRIVATE)
+        if (key.isNotEmpty() && prefs.getString(KEY_LAST_SENT, null) == key) {
+            scheduleNext(context, state)
+            return
+        }
+
+        val style = ScheduleMeta.resolveStyle(subject, state.customStyles)
+        val roomPart = ScheduleMeta.formatRoom(room, state.hideUnknownRoom)
+        val title = if (roomPart.isNotEmpty()) {
+            "${style.emoji} Скоро $subject • $roomPart"
+        } else {
+            "${style.emoji} Скоро $subject"
+        }
+        val body = "Начало в $startStr (через $mins мин) • $slot урок"
+
+        postNotification(context, title, body)
+        if (key.isNotEmpty()) {
+            prefs.edit().putString(KEY_LAST_SENT, key).apply()
+        }
+        AppLogger.info(context, "Notify", "Отправлено: $title | $body")
+        scheduleNext(context, state)
+    }
+
+    fun sendTestNotification(context: Context): Boolean {
+        ensureChannel(context)
+        if (!hasPermission(context)) {
+            AppLogger.error(context, "Notify", "Тест пуша: нет разрешения")
+            return false
+        }
+        val state = ScheduleRepository.load(context)
+        val snap = ScheduleCalculator.calculate(state)
+        val title = if (!snap.isEmpty) {
+            "${snap.emoji} Тест: скоро ${snap.subject}"
+        } else {
+            "🔔 Тест: уведомления работают!"
+        }
+        val body = "Пуш придёт на экран блокировки за ${state.notifyBeforeMinutes} мин до звонка"
+        postNotification(context, title, body)
+        AppLogger.info(context, "Notify", "Отправлен тестовый пуш")
+        return true
+    }
+
+    private fun postNotification(context: Context, title: String, body: String) {
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pi = PendingIntent.getActivity(
+            context,
+            4203,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_bell)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIF_ID, notification)
+        } catch (e: SecurityException) {
+            AppLogger.error(context, "Notify", "SecurityException при показе пуша", e)
+        }
+    }
+}
+"""
+
 FILES[f"{PKG_DIR}/WidgetAlarmScheduler.kt"] = r"""package com.uroki.widget
 
 import android.app.AlarmManager
@@ -1575,6 +2161,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 object WidgetAlarmScheduler {
     private const val REQUEST_CODE = 4201
@@ -1615,8 +2204,11 @@ object WidgetAlarmScheduler {
             } else {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi)
             }
-        } catch (_: SecurityException) {
+            val fmt = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(safeTrigger))
+            AppLogger.info(context, "Alarm", "Следующее обновление виджета в $fmt")
+        } catch (e: SecurityException) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, safeTrigger, pi)
+            AppLogger.error(context, "Alarm", "Fallback будильник виджета", e)
         }
     }
 
@@ -1646,6 +2238,7 @@ private class NextLessonsFactory(
 
     private var items: List<ActiveLesson> = emptyList()
     private var customStyles: Map<String, SubjectStyle> = emptyMap()
+    private var hideUnknownRoom: Boolean = false
 
     override fun onCreate() {
         reload()
@@ -1661,9 +2254,13 @@ private class NextLessonsFactory(
             val snap = ScheduleCalculator.calculate(state)
             items = snap.upcoming
             customStyles = state.customStyles.toMap()
-        } catch (_: Exception) {
+            hideUnknownRoom = state.hideUnknownRoom
+            val names = items.joinToString(", ") { "${it.slot}:${ScheduleMeta.shortName(it.subject)}" }
+            AppLogger.info(context, "ListView", "Загружено ${items.size} строк: [$names]")
+        } catch (e: Exception) {
             items = emptyList()
             customStyles = emptyMap()
+            AppLogger.error(context, "ListView", "Ошибка загрузки списка ДАЛЬШЕ", e)
         }
     }
 
@@ -1683,7 +2280,7 @@ private class NextLessonsFactory(
         views.setTextViewText(R.id.widget_item_title, "${style.emoji} ${ScheduleMeta.shortName(lesson.subject)}")
         views.setTextViewText(
             R.id.widget_item_meta,
-            "${lesson.startStr} • ${lesson.slot} ур. • ${ScheduleMeta.formatRoom(lesson.room)}"
+            ScheduleMeta.formatNextMeta(lesson.startStr, lesson.slot, lesson.room, hideUnknownRoom)
         )
 
         views.setOnClickFillInIntent(R.id.widget_item_root, Intent())
@@ -1699,9 +2296,13 @@ private class NextLessonsFactory(
 
     override fun getViewTypeCount(): Int = 1
 
-    override fun getItemId(position: Int): Long = position.toLong()
+    override fun getItemId(position: Int): Long {
+        if (position !in items.indices) return position.toLong()
+        val l = items[position]
+        return (l.slot * 10007L) + (l.subject.hashCode().toLong() and 0xFFFFL) + (l.startMin * 31L)
+    }
 
-    override fun hasStableIds(): Boolean = false
+    override fun hasStableIds(): Boolean = true
 }
 """
 
@@ -1717,53 +2318,83 @@ import android.net.Uri
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
+import java.util.concurrent.atomic.AtomicInteger
 
 class ScheduleWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_REFRESH_WIDGET) {
-            updateAllWidgets(context)
+        when (intent.action) {
+            ACTION_REFRESH_WIDGET -> {
+                val forceRebind = intent.getBooleanExtra(EXTRA_FORCE_REBIND, false)
+                if (forceRebind) {
+                    AppLogger.info(context, "Widget", "Ручной рефреш по тапу на ДАЛЬШЕ")
+                }
+                updateAllWidgets(context, forceListRebind = forceRebind)
+            }
+            LessonNotificationHelper.ACTION_LESSON_NOTIFY -> {
+                LessonNotificationHelper.showFromIntent(context, intent)
+            }
         }
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        updateAllWidgets(context)
+        updateAllWidgets(context, forceListRebind = true)
     }
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
-        updateAllWidgets(context)
+        AppLogger.info(context, "Widget", "Виджет добавлен на рабочий стол")
+        updateAllWidgets(context, forceListRebind = true)
     }
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
+        AppLogger.info(context, "Widget", "Все виджеты удалены с рабочего стола")
         WidgetAlarmScheduler.cancel(context)
     }
 
     companion object {
         const val ACTION_REFRESH_WIDGET = "com.uroki.widget.ACTION_REFRESH_WIDGET"
+        const val EXTRA_FORCE_REBIND = "extra_force_rebind"
+
+        private val rebindCounter = AtomicInteger(1)
 
         private val DOT_IDS = intArrayOf(
             R.id.widget_dot_0, R.id.widget_dot_1, R.id.widget_dot_2, R.id.widget_dot_3, R.id.widget_dot_4,
             R.id.widget_dot_5, R.id.widget_dot_6, R.id.widget_dot_7, R.id.widget_dot_8, R.id.widget_dot_9
         )
 
-        fun updateAllWidgets(context: Context) {
-            val appWidgetManager = AppWidgetManager.getInstance(context)
-            val component = ComponentName(context, ScheduleWidgetProvider::class.java)
-            val ids = appWidgetManager.getAppWidgetIds(component)
+        fun updateAllWidgets(context: Context, forceListRebind: Boolean = false) {
+            try {
+                val appWidgetManager = AppWidgetManager.getInstance(context)
+                val component = ComponentName(context, ScheduleWidgetProvider::class.java)
+                val ids = appWidgetManager.getAppWidgetIds(component)
 
-            val state = ScheduleRepository.load(context)
-            val snapshot = ScheduleCalculator.calculate(state)
+                val state = ScheduleRepository.load(context)
+                val snapshot = ScheduleCalculator.calculate(state)
 
-            if (ids.isNotEmpty()) {
-                for (id in ids) {
-                    val views = buildRemoteViews(context, id, state, snapshot)
-                    appWidgetManager.updateAppWidget(id, views)
+                if (forceListRebind) {
+                    rebindCounter.incrementAndGet()
                 }
-                appWidgetManager.notifyAppWidgetViewDataChanged(ids, R.id.widget_next_list)
-                WidgetAlarmScheduler.scheduleNext(context, snapshot.nextAlarmMillis)
+                val rev = rebindCounter.get()
+
+                if (ids.isNotEmpty()) {
+                    for (id in ids) {
+                        val views = buildRemoteViews(context, id, state, snapshot, rev)
+                        appWidgetManager.updateAppWidget(id, views)
+                    }
+                    appWidgetManager.notifyAppWidgetViewDataChanged(ids, R.id.widget_next_list)
+                    WidgetAlarmScheduler.scheduleNext(context, snapshot.nextAlarmMillis)
+                    AppLogger.info(
+                        context,
+                        "Widget",
+                        "Обновлено (${ids.size} шт): ${snapshot.statusLabel} «${snapshot.subject}», далее=${snapshot.upcoming.size}, rev=$rev"
+                    )
+                }
+                LessonNotificationHelper.scheduleNext(context, state)
+            } catch (e: Exception) {
+                AppLogger.error(context, "Widget", "Ошибка обновления виджета", e)
             }
         }
 
@@ -1771,7 +2402,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             context: Context,
             appWidgetId: Int,
             state: AppState,
-            snap: WidgetSnapshot
+            snap: WidgetSnapshot,
+            rev: Int
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
 
@@ -1794,6 +2426,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
+            // Tap anywhere on widget -> open settings
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -1804,6 +2437,19 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+
+            // Tap on ДАЛЬШЕ header -> silent force refresh (fixes MIUI/HyperOS launcher cache)
+            val forceRefreshIntent = Intent(context, ScheduleWidgetProvider::class.java).apply {
+                action = ACTION_REFRESH_WIDGET
+                putExtra(EXTRA_FORCE_REBIND, true)
+            }
+            val forceRefreshPi = PendingIntent.getBroadcast(
+                context,
+                4205,
+                forceRefreshIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_next_header, forceRefreshPi)
 
             views.setTextViewText(R.id.widget_status_label, snap.statusLabel)
             if (snap.overrideBadgeText != null) {
@@ -1831,6 +2477,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_substatus, snap.staticSubstatus)
             }
 
+            // Progress bar during active lesson
+            if (state.showProgressBar && snap.isLessonActive) {
+                views.setViewVisibility(R.id.widget_progress_bar, View.VISIBLE)
+                views.setProgressBar(R.id.widget_progress_bar, 100, snap.lessonProgressPercent, false)
+            } else {
+                views.setViewVisibility(R.id.widget_progress_bar, View.GONE)
+            }
+
             val count = snap.totalDots.coerceAtMost(DOT_IDS.size)
             for (i in DOT_IDS.indices) {
                 if (i < count) {
@@ -1853,9 +2507,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             views.setTextViewText(R.id.widget_next_header, headerText)
 
+            // Data-hash + rev in Uri guarantees MIUI/HyperOS drops stale cached ListView items
+            val dataSignature = snap.upcoming.joinToString("|") {
+                "${it.slot}:${it.subject}:${it.startStr}:${it.room}"
+            } + "|hide=${state.hideUnknownRoom}"
             val serviceIntent = Intent(context, NextLessonsWidgetService::class.java).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+                data = Uri.parse("uroki://nextlist/$appWidgetId?h=${dataSignature.hashCode()}&r=$rev")
             }
             views.setRemoteAdapter(R.id.widget_next_list, serviceIntent)
             views.setEmptyView(R.id.widget_next_list, R.id.widget_next_empty)
@@ -1901,16 +2559,24 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_DATE_CHANGED ||
             action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
-            ScheduleWidgetProvider.updateAllWidgets(context)
+            AppLogger.info(context, "Boot", "Системное событие: $action")
+            ScheduleWidgetProvider.updateAllWidgets(context, forceListRebind = true)
         }
     }
 }
 """
 
+# === КОНЕЦ ЧАСТИ 2 ИЗ 3 ===
+
 FILES[f"{PKG_DIR}/MainActivity.kt"] = r"""package com.uroki.widget
 
+import android.Manifest
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -1940,14 +2606,23 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
+
+    companion object {
+        private const val REQ_POST_NOTIFICATIONS = 5101
+    }
 
     private data class SubjectSummary(
         val displayName: String,
@@ -1960,6 +2635,7 @@ class MainActivity : AppCompatActivity() {
     private var activeTab = 0          // 0 = Уроки, 1 = Звонки, 2 = Опции
     private var editWeekScope = true   // true = Эта неделя, false = Навсегда
     private var selectedDay = 1        // 1..5 (Пн..Пт)
+    private var pendingNotifyEnable = false
 
     // UI references
     private lateinit var undoBtn: TextView
@@ -1976,6 +2652,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pvRoom: TextView
     private lateinit var pvTime: TextView
     private lateinit var pvSubstatus: TextView
+    private lateinit var pvProgressBar: ProgressBar
     private lateinit var pvDotsRow: LinearLayout
     private lateinit var pvNextHeader: TextView
     private lateinit var pvNextList: LinearLayout
@@ -2014,14 +2691,14 @@ class MainActivity : AppCompatActivity() {
 
         buildRootUI()
         refreshAllUI()
-        ScheduleWidgetProvider.updateAllWidgets(this)
+        ScheduleWidgetProvider.updateAllWidgets(this, forceListRebind = true)
     }
 
     override fun onResume() {
         super.onResume()
         state = ScheduleRepository.load(this)
         refreshAllUI()
-        ScheduleWidgetProvider.updateAllWidgets(this)
+        ScheduleWidgetProvider.updateAllWidgets(this, forceListRebind = false)
         tickerHandler.removeCallbacks(tickerRunnable)
         tickerHandler.post(tickerRunnable)
     }
@@ -2029,6 +2706,27 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         tickerHandler.removeCallbacks(tickerRunnable)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_POST_NOTIFICATIONS) {
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            if (granted && pendingNotifyEnable) {
+                pendingNotifyEnable = false
+                state.notifyBeforeEnabled = true
+                saveChanges("Уведомления за ${state.notifyBeforeMinutes} мин до урока включены")
+            } else {
+                pendingNotifyEnable = false
+                AppLogger.error(this, "Notify", "Пользователь не выдал POST_NOTIFICATIONS")
+                toast("Разрешение на уведомления не выдано")
+                refreshAllUI()
+            }
+        }
     }
 
     // =========================================================================
@@ -2130,7 +2828,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(15), dp(15), dp(15), dp(15))
             layoutParams = lpMatchWrap()
-            minimumHeight = dp(164)
+            minimumHeight = dp(168)
         }
 
         val left = LinearLayout(this).apply {
@@ -2224,13 +2922,24 @@ class MainActivity : AppCompatActivity() {
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = lpMatchWrap(top = dp(2))
         }
+        pvProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressDrawable = ContextCompat.getDrawable(this@MainActivity, R.drawable.progress_lesson)
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)).apply {
+                topMargin = dp(5)
+                marginEnd = dp(6)
+            }
+        }
         pvDotsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = lpMatchWrap(top = dp(8))
+            layoutParams = lpMatchWrap(top = dp(7))
         }
         left.addView(pvTime)
         left.addView(pvSubstatus)
+        left.addView(pvProgressBar)
         left.addView(pvDotsRow)
 
         pvRightPanel = LinearLayout(this).apply {
@@ -2256,7 +2965,7 @@ class MainActivity : AppCompatActivity() {
             isVerticalScrollBarEnabled = false
             isVerticalFadingEdgeEnabled = true
             setFadingEdgeLength(dp(10))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(122)).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(124)).apply {
                 topMargin = dp(4)
             }
             setOnTouchListener { v, event ->
@@ -2375,6 +3084,13 @@ class MainActivity : AppCompatActivity() {
             pvSubstatus.text = snap.staticSubstatus
         }
 
+        if (state.showProgressBar && snap.isLessonActive) {
+            pvProgressBar.visibility = View.VISIBLE
+            pvProgressBar.progress = snap.lessonProgressPercent
+        } else {
+            pvProgressBar.visibility = View.GONE
+        }
+
         pvDotsRow.removeAllViews()
         val dotsCount = snap.totalDots.coerceAtMost(10)
         for (i in 0 until dotsCount) {
@@ -2423,7 +3139,7 @@ class MainActivity : AppCompatActivity() {
                     ellipsize = TextUtils.TruncateAt.END
                 })
                 row.addView(TextView(this).apply {
-                    text = "${l.startStr} • ${l.slot} ур. • ${ScheduleMeta.formatRoom(l.room)}"
+                    text = ScheduleMeta.formatNextMeta(l.startStr, l.slot, l.room, state.hideUnknownRoom)
                     setTextColor(Color.parseColor("#BFFFFFFF"))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
                     maxLines = 1
@@ -2965,8 +3681,15 @@ class MainActivity : AppCompatActivity() {
             showShortenedStyle -> "⚡ "
             else -> ""
         }
+        val roomStr = ScheduleMeta.formatRoom(lesson.room, state.hideUnknownRoom)
+        val metaLine = buildString {
+            append(timePrefix)
+            append(timeText)
+            if (roomStr.isNotEmpty()) append(" • ").append(roomStr)
+            if (isCancelled) append(" • ОТМЕНЁН")
+        }
         infoCol.addView(TextView(this).apply {
-            text = "$timePrefix$timeText • ${ScheduleMeta.formatRoom(lesson.room)}" + if (isCancelled) " • ОТМЕНЁН" else ""
+            text = metaLine
             setTextColor(
                 when {
                     isCancelled -> colRose
@@ -3328,10 +4051,10 @@ class MainActivity : AppCompatActivity() {
                 marginStart = dp(6)
             }
         }
-        roomCol.addView(sectionLabel("Кабинет (пусто = ?)"))
+        roomCol.addView(sectionLabel("Кабинет (пусто = без каб.)"))
         val roomInput = EditText(this).apply {
             setText(existing?.room ?: "")
-            hint = "?"
+            hint = if (state.hideUnknownRoom) "—" else "?"
             setTextColor(colText)
             setHintTextColor(colMuted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
@@ -4049,9 +4772,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // TAB 2: OPTIONS (Reliability, Widget Theme, Subjects, Management, Guide)
+    // TAB 2: OPTIONS (Reliability, Notifications, Look, Share Code, Subjects, Logs)
     // =========================================================================
     private fun renderOptionsTab() {
+        // 1. Reliability & Force Widget Refresh
         val relCard = cardBox()
         val exactOk = WidgetAlarmScheduler.canScheduleExact(this)
         val batteryOk = WidgetAlarmScheduler.isIgnoringBatteryOptimizations(this)
@@ -4063,7 +4787,7 @@ class MainActivity : AppCompatActivity() {
             typeface = Typeface.DEFAULT_BOLD
         })
         relCard.addView(TextView(this).apply {
-            text = "На Xiaomi, Samsung и Realme система может усыплять виджеты. Дай два разрешения — и уроки будут переключаться ровно по звонку:"
+            text = "На Xiaomi / Redmi и Realme система усыпляет виджеты. Дай два разрешения — и звонки будут переключаться ровно в срок:"
             setTextColor(colMuted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             layoutParams = lpMatchWrap(top = dp(4), bottom = dp(10))
@@ -4085,11 +4809,96 @@ class MainActivity : AppCompatActivity() {
         ) {
             openBatterySettings()
         })
+
+        relCard.addView(actionButton("🔄 Пересобрать виджет на рабочем столе", colSky, colSkyBg, topMargin = dp(8)) {
+            ScheduleWidgetProvider.updateAllWidgets(this, forceListRebind = true)
+            toast("Виджет и список «ДАЛЬШЕ» принудительно обновлены")
+        })
         tabContentContainer.addView(relCard)
 
+        // 2. Notifications before lesson (v1.5)
+        val notifCard = cardBox(topMargin = dp(10))
+        val notifPermOk = LessonNotificationHelper.hasPermission(this)
+        notifCard.addView(TextView(this).apply {
+            text = "🔔 Уведомление до урока"
+            setTextColor(colText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        notifCard.addView(TextView(this).apply {
+            text = "Присылает пуш на экран блокировки на перемене: какой следующий урок и кабинет. Учитывает отмены и сокращёнки."
+            setTextColor(colMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            layoutParams = lpMatchWrap(top = dp(4), bottom = dp(10))
+        })
+
+        notifCard.addView(toggleOptionRow(
+            title = "Напоминать на перемене",
+            subtitle = if (state.notifyBeforeEnabled) {
+                if (notifPermOk) "За ${state.notifyBeforeMinutes} мин до звонка" else "Нужно разрешение на уведомления"
+            } else {
+                "Выключено"
+            },
+            enabled = state.notifyBeforeEnabled
+        ) {
+            toggleLessonNotifications()
+        })
+
+        if (state.notifyBeforeEnabled) {
+            val minsLabel = TextView(this).apply {
+                text = "За сколько минут предупреждать:"
+                setTextColor(colMuted)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                layoutParams = lpMatchWrap(top = dp(9), bottom = dp(6))
+            }
+            notifCard.addView(minsLabel)
+
+            val minsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val choices = listOf(2, 3, 5, 10)
+            choices.forEachIndexed { idx, mins ->
+                val sel = state.notifyBeforeMinutes == mins
+                minsRow.addView(TextView(this).apply {
+                    text = "$mins мин"
+                    gravity = Gravity.CENTER
+                    setTextColor(if (sel) colDarkText else colText)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    background = if (sel) roundRect(colAmber, 11f) else roundRect(colBg, 11f, colBorder)
+                    setPadding(dp(6), dp(8), dp(6), dp(8))
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (idx > 0) marginStart = dp(6)
+                    }
+                    setOnClickListener {
+                        if (state.notifyBeforeMinutes != mins) {
+                            state.notifyBeforeMinutes = mins
+                            saveChanges("Уведомление за $mins мин до урока")
+                        }
+                    }
+                })
+            }
+            notifCard.addView(minsRow)
+
+            if (!notifPermOk) {
+                notifCard.addView(actionButton("⚠️ Разрешить уведомления в настройках", colAmber, colAmberBg, topMargin = dp(8)) {
+                    openNotificationSettings()
+                })
+            }
+
+            notifCard.addView(actionButton("📨 Проверить уведомление сейчас", colGreen, colGreenBg, topMargin = dp(8)) {
+                if (LessonNotificationHelper.sendTestNotification(this)) {
+                    toast("Тестовый пуш отправлен!")
+                } else {
+                    openNotificationSettings()
+                    toast("Сначала разреши уведомления для приложения")
+                }
+            })
+        }
+        tabContentContainer.addView(notifCard)
+
+        // 3. Widget Theme & Visual Toggles (v1.5)
         val themeCard = cardBox(topMargin = dp(10))
         themeCard.addView(TextView(this).apply {
-            text = "✨ Стиль виджета"
+            text = "✨ Стиль и вид виджета"
             setTextColor(colText)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
             typeface = Typeface.DEFAULT_BOLD
@@ -4130,8 +4939,83 @@ class MainActivity : AppCompatActivity() {
             })
         }
         themeCard.addView(themeRow)
+
+        themeCard.addView(toggleOptionRow(
+            title = "Полоска прогресса урока",
+            subtitle = "Показывает, сколько урока уже прошло",
+            enabled = state.showProgressBar,
+            topMargin = dp(10)
+        ) {
+            state.showProgressBar = !state.showProgressBar
+            saveChanges(if (state.showProgressBar) "Полоска прогресса включена" else "Полоска прогресса скрыта")
+        })
+
+        themeCard.addView(toggleOptionRow(
+            title = "Скрывать «каб. ?»",
+            subtitle = "Если кабинет пустой — показывать просто «1 ур.»",
+            enabled = state.hideUnknownRoom,
+            topMargin = dp(8)
+        ) {
+            state.hideUnknownRoom = !state.hideUnknownRoom
+            saveChanges(if (state.hideUnknownRoom) "«каб. ?» скрыт" else "«каб. ?» снова отображается")
+        })
         tabContentContainer.addView(themeCard)
 
+        // 4. Transfer Schedule via Share Code (v1.5)
+        val transferCard = cardBox(topMargin = dp(10))
+        transferCard.addView(TextView(this).apply {
+            text = "📦 Перенос расписания (код)"
+            setTextColor(colText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = lpMatchWrap(bottom = dp(4))
+        })
+        transferCard.addView(TextView(this).apply {
+            text = "Скопируй код со всеми уроками, звонками, кабинетами и цветами, чтобы перенести на новый телефон или скинуть однокласснику."
+            setTextColor(colMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            layoutParams = lpMatchWrap(bottom = dp(10))
+        })
+
+        val transferRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        transferRow.addView(TextView(this).apply {
+            text = "📋 Скопировать код"
+            gravity = Gravity.CENTER
+            setTextColor(colDarkText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = roundRect(colAmber, 13f)
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(6)
+            }
+            setOnClickListener {
+                try {
+                    val code = ScheduleShareCodec.encode(state)
+                    copyToClipboard("Код расписания", code)
+                    AppLogger.info(this@MainActivity, "Transfer", "Экспортирован код (${code.length} симв.)")
+                    toast("Код скопирован! Сохрани его в Избранном ТГ")
+                } catch (e: Exception) {
+                    AppLogger.error(this@MainActivity, "Transfer", "Ошибка экспорта кода", e)
+                    toast("Не удалось создать код")
+                }
+            }
+        })
+        transferRow.addView(TextView(this).apply {
+            text = "📥 Вставить код"
+            gravity = Gravity.CENTER
+            setTextColor(colSky)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = roundRect(colSkyBg, 13f, colSky)
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { openImportCodeDialog() }
+        })
+        transferCard.addView(transferRow)
+        tabContentContainer.addView(transferCard)
+
+        // 5. Global Subjects Customization
         val subjectsCard = cardBox(topMargin = dp(10))
         subjectsCard.addView(TextView(this).apply {
             text = "🎨 Предметы (цвета, эмодзи, кабинеты)"
@@ -4164,6 +5048,7 @@ class MainActivity : AppCompatActivity() {
         }
         tabContentContainer.addView(subjectsCard)
 
+        // 6. Schedule Management
         val manageCard = cardBox(topMargin = dp(10))
         manageCard.addView(TextView(this).apply {
             text = "Управление расписанием"
@@ -4198,11 +5083,45 @@ class MainActivity : AppCompatActivity() {
 
         manageCard.addView(actionButton("🔄 Загрузить готовый пример расписания", colSky, colSkyBg, topMargin = dp(8)) {
             val keepTheme = state.widgetTheme
-            state = ScheduleRepository.createDefaultState().apply { widgetTheme = keepTheme }
+            val keepHide = state.hideUnknownRoom
+            val keepProgress = state.showProgressBar
+            val keepNotif = state.notifyBeforeEnabled
+            val keepNotifMin = state.notifyBeforeMinutes
+            state = ScheduleRepository.createDefaultState().apply {
+                widgetTheme = keepTheme
+                hideUnknownRoom = keepHide
+                showProgressBar = keepProgress
+                notifyBeforeEnabled = keepNotif
+                notifyBeforeMinutes = keepNotifMin
+            }
             saveChanges("Готовый пример загружен")
         })
         tabContentContainer.addView(manageCard)
 
+        // 7. Diagnostics & Logs (v1.5)
+        val logsCard = cardBox(topMargin = dp(10))
+        val allLogsCount = AppLogger.getEntries(this, onlyErrors = false).size
+        val errLogsCount = AppLogger.getEntries(this, onlyErrors = true).size
+
+        logsCard.addView(TextView(this).apply {
+            text = "🐞 Диагностика и логи"
+            setTextColor(colText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = lpMatchWrap(bottom = dp(4))
+        })
+        logsCard.addView(TextView(this).apply {
+            text = "Записано событий: $allLogsCount • ошибок: $errLogsCount. Если что-то пойдёт не так — открой и скопируй лог в 1 клик."
+            setTextColor(if (errLogsCount > 0) colAmber else colMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            layoutParams = lpMatchWrap(bottom = dp(10))
+        })
+        logsCard.addView(actionButton("📜 Открыть список логов", colText, colCardSoft) {
+            openLogsDialog()
+        })
+        tabContentContainer.addView(logsCard)
+
+        // 8. Guide & Version
         val guideCard = cardBox(topMargin = dp(10))
         guideCard.addView(TextView(this).apply {
             text = "📱 Как поставить виджет на экран"
@@ -4212,12 +5131,302 @@ class MainActivity : AppCompatActivity() {
             layoutParams = lpMatchWrap(bottom = dp(4))
         })
         guideCard.addView(TextView(this).apply {
-            text = "1. Зажми палец на пустом месте рабочего стола.\n2. Выбери «Виджеты» → «Расписание уроков».\n3. Перетащи карточку 4×2 на экран и при желании растяни.\n4. Нажатие по виджету всегда открывает эти настройки."
+            text = "1. Зажми палец на пустом месте рабочего стола.\n2. Выбери «Виджеты» → «Расписание уроков».\n3. Перетащи карточку 4×2 на экран и при желании растяни.\n4. Тап по заголовку «ДАЛЬШЕ» на виджете тихо обновляет список, а тап по остальной карточке открывает настройки."
             setTextColor(colMuted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setLineSpacing(dp(3).toFloat(), 1f)
         })
+        guideCard.addView(TextView(this).apply {
+            text = "Версия 1.5"
+            gravity = Gravity.END
+            setTextColor(Color.parseColor("#475569"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+            layoutParams = lpMatchWrap(top = dp(8))
+        })
         tabContentContainer.addView(guideCard)
+    }
+
+    private fun toggleLessonNotifications() {
+        if (state.notifyBeforeEnabled) {
+            state.notifyBeforeEnabled = false
+            LessonNotificationHelper.cancel(this)
+            saveChanges("Уведомления до урока выключены")
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingNotifyEnable = true
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                REQ_POST_NOTIFICATIONS
+            )
+            return
+        }
+
+        state.notifyBeforeEnabled = true
+        saveChanges("Уведомления за ${state.notifyBeforeMinutes} мин до урока включены")
+        if (!LessonNotificationHelper.hasPermission(this)) {
+            toast("Включи уведомления в системных настройках")
+            openNotificationSettings()
+        }
+    }
+
+    private fun openImportCodeDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(8))
+        }
+
+        box.addView(TextView(this).apply {
+            text = "Вставь код, начинающийся с ${ScheduleShareCodec.PREFIX} (старое расписание можно вернуть кнопкой «↩ Отменить»):"
+            setTextColor(colMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            layoutParams = lpMatchWrap(bottom = dp(10))
+        })
+
+        val codeInput = EditText(this).apply {
+            hint = "UROKI1:..."
+            setTextColor(colText)
+            setHintTextColor(Color.parseColor("#475569"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.MONOSPACE
+            minLines = 3
+            maxLines = 6
+            gravity = Gravity.TOP or Gravity.START
+            background = roundRect(colBg, 12f, colBorder)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = lpMatchWrap(bottom = dp(8))
+        }
+        box.addView(codeInput)
+
+        box.addView(actionButton("📋 Вставить из буфера обмена", colSky, colSkyBg) {
+            val clip = readClipboardText()
+            if (clip.isNullOrBlank()) {
+                toast("Буфер обмена пуст")
+            } else {
+                codeInput.setText(clip.trim())
+                codeInput.setSelection(codeInput.text.length)
+            }
+        })
+
+        val dlg = AlertDialog.Builder(this, R.style.DarkDialogTheme)
+            .setTitle("Импорт расписания")
+            .setView(box)
+            .setPositiveButton("Загрузить", null)
+            .setNegativeButton("Отмена", null)
+            .create()
+
+        dlg.show()
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+            val raw = codeInput.text.toString().trim()
+            if (raw.isEmpty()) {
+                toast("Сначала вставь код")
+                return@setOnClickListener
+            }
+            try {
+                val imported = ScheduleShareCodec.decode(raw)
+                state = imported
+                saveChanges("Расписание успешно загружено из кода!")
+                AppLogger.info(this, "Transfer", "Импортировано расписание из кода (${raw.length} симв.)")
+                dlg.dismiss()
+            } catch (e: Exception) {
+                AppLogger.error(this, "Transfer", "Ошибка импорта кода", e)
+                toast("Неверный код: ${e.message ?: "проверь, что скопирован целиком"}")
+            }
+        }
+    }
+
+    private fun openLogsDialog() {
+        var onlyErrors = false
+        val df = SimpleDateFormat("dd.MM HH:mm:ss", Locale.US)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(8))
+        }
+
+        val filterRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = lpMatchWrap(bottom = dp(8))
+        }
+        val btnAll = TextView(this).apply {
+            text = "Все события"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(5)
+            }
+        }
+        val btnErr = TextView(this).apply {
+            text = "Только ошибки"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        filterRow.addView(btnAll)
+        filterRow.addView(btnErr)
+        root.addView(filterRow)
+
+        val scroll = ScrollView(this).apply {
+            background = roundRect(colBg, 13f, colBorder)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(310))
+        }
+        val logList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = lpMatchWrap()
+        }
+        scroll.addView(logList)
+        root.addView(scroll)
+
+        val btnsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = lpMatchWrap(top = dp(10))
+        }
+        val copyBtn = TextView(this).apply {
+            text = "📋 Скопировать"
+            gravity = Gravity.CENTER
+            setTextColor(colDarkText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = roundRect(colAmber, 12f)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f).apply {
+                marginEnd = dp(6)
+            }
+        }
+        val clearBtn = TextView(this).apply {
+            text = "🗑 Очистить"
+            gravity = Gravity.CENTER
+            setTextColor(colRose)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = roundRect(colRoseBg, 12f)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        btnsRow.addView(copyBtn)
+        btnsRow.addView(clearBtn)
+        root.addView(btnsRow)
+
+        fun renderEntries() {
+            if (!onlyErrors) {
+                btnAll.background = roundRect(colAmberBg, 10f, colAmber)
+                btnAll.setTextColor(colAmber)
+                btnErr.background = roundRect(colBg, 10f, colBorder)
+                btnErr.setTextColor(colMuted)
+            } else {
+                btnErr.background = roundRect(colRoseBg, 10f, colRose)
+                btnErr.setTextColor(colRose)
+                btnAll.background = roundRect(colBg, 10f, colBorder)
+                btnAll.setTextColor(colMuted)
+            }
+
+            logList.removeAllViews()
+            val entries = AppLogger.getEntries(this, onlyErrors = onlyErrors)
+            if (entries.isEmpty()) {
+                logList.addView(TextView(this).apply {
+                    text = if (onlyErrors) "Ошибок нет — всё работает чисто ✅" else "Журнал пока пуст"
+                    gravity = Gravity.CENTER
+                    setTextColor(colMuted)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setPadding(dp(8), dp(24), dp(8), dp(24))
+                })
+                return
+            }
+
+            entries.forEach { e ->
+                val isErr = e.level == AppLogger.LEVEL_ERROR
+                val t = df.format(Date(e.timestamp))
+                logList.addView(TextView(this).apply {
+                    text = "[$t] [${e.tag}] ${e.message}"
+                    setTextColor(if (isErr) colRose else Color.parseColor("#CBD5E1"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                    typeface = Typeface.MONOSPACE
+                    setTextIsSelectable(true)
+                    setPadding(0, dp(3), 0, dp(5))
+                })
+            }
+        }
+
+        btnAll.setOnClickListener {
+            onlyErrors = false
+            renderEntries()
+        }
+        btnErr.setOnClickListener {
+            onlyErrors = true
+            renderEntries()
+        }
+        copyBtn.setOnClickListener {
+            val formatted = AppLogger.formatForCopy(this, onlyErrors = onlyErrors)
+            copyToClipboard("Логи Расписания уроков", formatted)
+            toast("Логи скопированы в буфер обмена")
+        }
+        clearBtn.setOnClickListener {
+            AppLogger.clear(this)
+            renderEntries()
+            refreshAllUI()
+            toast("Журнал очищен")
+        }
+
+        renderEntries()
+
+        AlertDialog.Builder(this, R.style.DarkDialogTheme)
+            .setTitle("Журнал логов (v1.5)")
+            .setView(root)
+            .setPositiveButton("Закрыть", null)
+            .show()
+    }
+
+    private fun toggleOptionRow(
+        title: String,
+        subtitle: String,
+        enabled: Boolean,
+        topMargin: Int = 0,
+        onToggle: () -> Unit
+    ): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundRect(colBg, 13f, if (enabled) colAmber else colBorder)
+            setPadding(dp(12), dp(10), dp(10), dp(10))
+            layoutParams = lpMatchWrap(top = topMargin)
+            setOnClickListener { onToggle() }
+        }
+        val textCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            }
+        }
+        textCol.addView(TextView(this).apply {
+            text = title
+            setTextColor(colText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        textCol.addView(TextView(this).apply {
+            text = subtitle
+            setTextColor(colMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        })
+        row.addView(textCol)
+        row.addView(TextView(this).apply {
+            text = if (enabled) "Вкл ✓" else "Выкл"
+            setTextColor(if (enabled) colDarkText else colMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = if (enabled) roundRect(colAmber, 10f) else roundRect(colCardSoft, 10f)
+            setPadding(dp(11), dp(6), dp(11), dp(6))
+        })
+        return row
     }
 
     private fun collectAllSubjects(): List<SubjectSummary> {
@@ -4261,7 +5470,7 @@ class MainActivity : AppCompatActivity() {
 
         val roomLabel = when {
             summary.uniqueRooms.isEmpty() -> "каб. ?"
-            summary.uniqueRooms.size == 1 -> ScheduleMeta.formatRoom(summary.uniqueRooms.first())
+            summary.uniqueRooms.size == 1 -> ScheduleMeta.formatRoom(summary.uniqueRooms.first(), false)
             else -> {
                 val nonEmpty = summary.uniqueRooms.filter { it.isNotEmpty() }
                 if (nonEmpty.isEmpty()) "каб. ?" else "каб. разные (${nonEmpty.take(2).joinToString(", ")})"
@@ -4355,7 +5564,7 @@ class MainActivity : AppCompatActivity() {
         }
         box.addView(nameInput)
 
-        box.addView(sectionLabel("Кабинет для всех уроков (пусто = ?)"))
+        box.addView(sectionLabel("Кабинет для всех уроков (пусто = без каб.)"))
         val roomInput = EditText(this).apply {
             setText(initialRoom)
             hint = if (isMixedRooms) "Сейчас разные — введи общий" else "?"
@@ -4571,6 +5780,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openNotificationSettings() {
+        try {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                }
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            openAppDetailsSettings()
+        }
+    }
+
     private fun openAppDetailsSettings() {
         try {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -4579,6 +5805,18 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             toast("Открой настройки приложения вручную")
         }
+    }
+
+    private fun copyToClipboard(label: String, value: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText(label, value))
+    }
+
+    private fun readClipboardText(): String? {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = cm.primaryClip ?: return null
+        if (clip.itemCount == 0) return null
+        return clip.getItemAt(0).coerceToText(this)?.toString()
     }
 
     // =========================================================================
@@ -4638,7 +5876,7 @@ def main():
             os.makedirs(folder, exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
-    print(f"Successfully generated {len(FILES)} Android project files!")
+    print(f"Successfully generated {len(FILES)} Android project files (v1.5)!")
 
 
 if __name__ == "__main__":
